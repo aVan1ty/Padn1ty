@@ -31,7 +31,7 @@ def _stage_and_minify_web(staged_web: Path) -> None:
             [
                 npx_cmd,
                 "--yes",
-                "esbuild",
+                "esbuild@0.28.2",
                 str(js_file),
                 "--minify",
                 "--allow-overwrite",
