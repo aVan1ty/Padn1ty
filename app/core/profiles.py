@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -26,6 +28,21 @@ def _sanitize_name(name: str) -> str:
     if not cleaned or cleaned.upper() in WINDOWS_RESERVED:
         return "profile"
     return cleaned[:64]
+
+
+def _atomic_write_text(target: Path, text: str) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=str(target.parent), suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp_name, target)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
 
 
 def sanitize_mac(address: str) -> str:
@@ -141,19 +158,35 @@ class ControllerProfile:
             shutdown_min = m.get("shutdown_minutes")
             if shutdown_min is not None:
                 shutdown_min = int(shutdown_min)
+                if not 1 <= shutdown_min <= 30:
+                    raise ValueError("shutdown_minutes must be 1-30 or null")
+            for label, value in (("motor_left_pct", motor_left), ("motor_right_pct", motor_right)):
+                if value is not None and not 0 <= value <= 100:
+                    raise ValueError(f"{label} must be 0-100")
 
         remappings = None
         if "remappings" in raw and isinstance(raw["remappings"], dict):
             remappings = {int(k): int(v) for k, v in raw["remappings"].items()}
+            for src, tgt in remappings.items():
+                if not 0 <= src <= 255 or not 0 <= tgt <= 255:
+                    raise ValueError(f"remapping key code out of range: {src} -> {tgt}")
 
         macros = None
         if "macros" in raw and isinstance(raw["macros"], dict):
-            macros = {int(k): dict(v) for k, v in raw["macros"].items()}
+            macros = {}
+            for k, v in raw["macros"].items():
+                slot = int(k)
+                if not 1 <= slot <= 8 or not isinstance(v, dict):
+                    raise ValueError(f"invalid macro slot: {k!r}")
+                loop_ms = int(v.get("loop_ms", 0))
+                if loop_ms < 0:
+                    raise ValueError("macro loop_ms cannot be negative")
+                macros[slot] = {"sequence": str(v.get("sequence", "")), "loop_ms": loop_ms}
 
         return cls(
             profile_name=str(raw.get("profile_name", "Unnamed Profile")),
             description=str(raw.get("description", "")),
-            device=dict(raw.get("device", {})),
+            device=dict(raw["device"]) if isinstance(raw.get("device"), dict) else {},
             sticks=sticks,
             triggers=triggers,
             motor_left_pct=motor_left,
@@ -171,6 +204,8 @@ def list_profiles(directory: Path | None = None) -> list[tuple[Path, ControllerP
     items: list[tuple[Path, ControllerProfile]] = []
     for path in sorted(target_dir.glob("*.json")):
         try:
+            if path.stat().st_size > MAX_PROFILE_BYTES:
+                continue
             raw = json.loads(path.read_text(encoding="utf-8"))
             items.append((path, ControllerProfile.from_dict(raw)))
         except Exception:
@@ -181,17 +216,36 @@ def list_profiles(directory: Path | None = None) -> list[tuple[Path, ControllerP
 def save_profile(profile: ControllerProfile, directory: Path | None = None) -> Path:
     base = (directory or PROFILES_DIR).resolve()
     base.mkdir(parents=True, exist_ok=True)
-    target = (base / f"{_sanitize_name(profile.profile_name)}.json").resolve()
+    stem = _sanitize_name(profile.profile_name)
+    target = (base / f"{stem}.json").resolve()
     if not target.is_relative_to(base):
         raise ValueError("Invalid profile target path")
-    target.write_text(json.dumps(profile.to_dict(), indent=2), encoding="utf-8")
+    if target.exists():
+        try:
+            existing = load_profile(target)
+        except Exception:
+            existing = None
+        if existing is not None and existing.profile_name != profile.profile_name:
+            suffix = 2
+            while True:
+                candidate = (base / f"{stem}_{suffix}.json").resolve()
+                if not candidate.exists():
+                    target = candidate
+                    break
+                try:
+                    if load_profile(candidate).profile_name == profile.profile_name:
+                        target = candidate
+                        break
+                except Exception:
+                    pass
+                suffix += 1
+    _atomic_write_text(target, json.dumps(profile.to_dict(), indent=2))
     return target
 
 
 def export_profile_to_path(profile: ControllerProfile, target_path: Path) -> Path:
     target = target_path.resolve()
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(profile.to_dict(), indent=2), encoding="utf-8")
+    _atomic_write_text(target, json.dumps(profile.to_dict(), indent=2))
     return target
 
 
@@ -214,11 +268,11 @@ def save_prewrite_backup(
     mac_dir.mkdir(parents=True, exist_ok=True)
     orig_path = mac_dir / "orig_snapshot.json"
     if not orig_path.exists():
-        orig_path.write_text(json.dumps(profile.to_dict(), indent=2), encoding="utf-8")
+        _atomic_write_text(orig_path, json.dumps(profile.to_dict(), indent=2))
         return orig_path
-    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     path = mac_dir / f"backup_{stamp}.json"
-    path.write_text(json.dumps(profile.to_dict(), indent=2), encoding="utf-8")
+    _atomic_write_text(path, json.dumps(profile.to_dict(), indent=2))
     return path
 
 
@@ -233,6 +287,8 @@ def list_backups(address: str | None = None, directory: Path | None = None) -> l
             continue
         for path in sorted(d.glob("*.json"), reverse=True):
             try:
+                if path.stat().st_size > MAX_PROFILE_BYTES:
+                    continue
                 raw = json.loads(path.read_text(encoding="utf-8"))
                 items.append((path, ControllerProfile.from_dict(raw)))
             except Exception:

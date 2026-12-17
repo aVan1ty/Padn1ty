@@ -69,6 +69,8 @@ BATTERY_TYPE_WIRED = 0x01
 
 
 def _load_xinput_dll():
+    if not hasattr(ctypes, "windll"):
+        return None
     for name in ("xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll"):
         try:
             dll = ctypes.windll.LoadLibrary(name)
@@ -86,7 +88,7 @@ def _load_xinput_dll():
             except AttributeError:
                 pass
             return dll
-        except OSError:
+        except (OSError, AttributeError):
             continue
     return None
 

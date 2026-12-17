@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 
-from bleak import BleakClient
+from bleak import BleakClient, BleakScanner
 from bleak.exc import BleakError
 
 from . import profiles
@@ -466,7 +466,8 @@ class _BleSession:
         ack = await self._send(pkt, serial, expect_reply=True)
         safety.assert_write_ack(ack, f"clear_macro_slot_{slot}")
 
-    async def factory_reset(self, second_generation: bool = True) -> None:
+    async def factory_reset(self, second_generation: bool) -> None:
         pkt = p.build_recover(second_generation=second_generation, serial=self._next_save_counter())
         serial = p.unscramble(pkt)[2]
-        await self._send(pkt, serial, expect_reply=False)
+        ack = await self._send(pkt, serial, expect_reply=True)
+        safety.assert_write_ack(ack, "factory_reset")

@@ -238,6 +238,8 @@ class Packet:
 
 
 def parse(raw: bytes, *, scrambled: bool = True) -> Packet:
+    if len(raw) < FRAME_OVERHEAD:
+        raise ValueError(f"packet too short: {len(raw)} bytes")
     data = unscramble(raw) if scrambled else raw
     return Packet(
         opcode=data[0],
@@ -1929,7 +1931,9 @@ def build_changekey_payload(sources, targets) -> bytes:
         raise ValueError("sources and targets must be the same length")
     out = bytearray([len(sources)])
     for src, tgt in zip(sources, targets):
-        out.append(0 if src == tgt else tgt & 0xFF)
+        if not 0 <= int(src) <= 255 or not 0 <= int(tgt) <= 255:
+            raise ValueError(f"key code out of range: {src!r} -> {tgt!r}")
+        out.append(0 if src == tgt else int(tgt))
     return bytes(out)
 
 

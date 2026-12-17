@@ -15,7 +15,7 @@
 
 ### Verification & VirusTotal
 
-- **SHA-256 (ZIP):** `676D9550609C099C82BCA7A6937F032D115CCAEA11676DF251394194045C46C1`
+- **SHA-256 (ZIP, v1.0.0):** `676D9550609C099C82BCA7A6937F032D115CCAEA11676DF251394194045C46C1`
 - **VirusTotal (ZIP - 0/66 clean):** https://www.virustotal.com/gui/file/676d9550609c099c82bca7a6937f032d115ccaea11676df251394194045c46c1
 - **VirusTotal (EXE - 0/68 clean):** https://www.virustotal.com/gui/file/bf52771292d46cf33ea53d7913337a59f6d8b286dd48b1d614aa0d7944159229
 
@@ -78,8 +78,8 @@ Many budget and mid-range gamepads powered by **ZhiXu / KeyLinker** chips ship w
 ### Verified Directly on Hardware
 - **Gamen Ziro (GW1135, firmware v1.33)** (Tested & verified end-to-end: read, stick/trigger calibration, curves, vibration/sleep, remap/macros, backup/restore)
 
-### Supported ZhiXu / KeyLinker & KeyLinker 2.0 Gamepads (BLE Protocol)
-Padn1ty communicates over the standard **ZhiXu / KeyLinker BLE GATT protocol**, making it compatible with a wide range of controllers built on the ZhiXu ecosystem:
+### Possibly Compatible ZhiXu / KeyLinker & KeyLinker 2.0 Gamepads (BLE Protocol, Not Yet Verified)
+Padn1ty communicates over the standard **ZhiXu / KeyLinker BLE GATT protocol**. The models below are expected to be compatible based on that protocol, but they have **not** been verified on hardware yet; writing settings to an unverified model/firmware is at your own risk:
 
 | Brand / Category | Compatible Models |
 | :--- | :--- |

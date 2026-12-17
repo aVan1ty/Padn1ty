@@ -13,6 +13,7 @@ import re
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import webbrowser
 from contextlib import asynccontextmanager
@@ -109,7 +110,7 @@ def _snapshot_to_dict(snap: ControllerSnapshot) -> dict[str, Any]:
             "motors": bool(caps.motors),
             "changekey": bool(caps.changekey),
             "macros": bool(caps.macros),
-            "second_gen_recover": bool(info.effective_generation >= 2),
+            "second_gen_recover": bool(info.effective_generation and info.effective_generation >= 2),
             "macro_slots": list(caps.macro_slots),
         },
         "sticks": [_curve_to_dict(c) for c in snap.sticks],
@@ -161,7 +162,6 @@ class KeyLinkerApi:
         self._thread.start()
 
         self._active_session: _BleSession | None = None
-        self._backed_up_macs: set[str] = set()
         self._snapshot: ControllerSnapshot | None = None
         self._window: Any = None
         self._ble_lock = threading.Lock()
@@ -192,13 +192,11 @@ class KeyLinkerApi:
             finally:
                 self._active_session = None
 
-    async def _ensure_prewrite_backup(self, sess: _BleSession, address: str) -> None:
-        mac_key = profiles.sanitize_mac(address)
-        if mac_key in self._backed_up_macs:
-            return
+    async def _ensure_prewrite_backup(self, sess: _BleSession, address: str):
+        """Snapshot the controller before every write operation."""
         snap = await sess.read_snapshot()
         profiles.save_prewrite_backup(address, snap.to_profile("auto_prewrite_backup"))
-        self._backed_up_macs.add(mac_key)
+        return snap
 
     def _run_ble(self, coro, timeout_s: float = 35.0):
         with self._ble_lock:
@@ -211,9 +209,10 @@ class KeyLinkerApi:
             return addr
         if self._snapshot is not None and self._snapshot.address:
             return self._snapshot.address
-        if self._settings.last_ble_address:
-            return self._settings.last_ble_address.upper()
-        raise RuntimeError("No controller selected yet. Scan or click Read Settings first.")
+        raise RuntimeError(
+            "No controller confirmed yet. Scan, select your controller, "
+            "and read its settings before writing."
+        )
 
     # ------------------------------------------------------------------ #
     # Fast XInput & Init endpoints
@@ -315,8 +314,34 @@ class KeyLinkerApi:
                 "error": "Tidak dapat menghubungi GitHub. Periksa koneksi internet Anda.",
             }
 
+    @staticmethod
+    def _is_allowed_external_url(url: str) -> bool:
+        """Only the project's own GitHub repo (and its subpaths) may open."""
+        try:
+            parsed = urllib.parse.urlparse(url)
+        except ValueError:
+            return False
+        repo_path = f"/{PUBLIC_REPO}"
+        return (
+            parsed.scheme == "https"
+            and parsed.netloc == "github.com"
+            and (parsed.path == repo_path or parsed.path.startswith(repo_path + "/"))
+        )
+
+    @staticmethod
+    def _resolve_profile_path(path: str) -> Path:
+        """Resolve a profile/backup path, rejecting anything outside the
+        app's own profiles/backups directories."""
+        target = Path(path).resolve()
+        allowed = (profiles.PROFILES_DIR.resolve(), profiles.BACKUPS_DIR.resolve())
+        if target.suffix.lower() != ".json" or not any(
+            target.is_relative_to(base) for base in allowed
+        ):
+            raise ValueError("Profile path is outside the profiles/backups directory.")
+        return target
+
     def open_external_url(self, url: str) -> dict[str, Any]:
-        if not isinstance(url, str) or not url.startswith(PUBLIC_REPO_URL):
+        if not isinstance(url, str) or not self._is_allowed_external_url(url):
             return {"ok": False, "error": "URL tidak diizinkan."}
         try:
             webbrowser.open(url)
@@ -503,11 +528,10 @@ class KeyLinkerApi:
                 target_addr = self._settings.last_ble_address.upper()
                 adv_name = adv_name or self._settings.last_ble_name
             if not target_addr:
-                found = await self._scan_async(4.5)
-                if not found:
-                    raise RuntimeError("No KeyLinker controller found. Make sure controller & PC Bluetooth are on.")
-                target_addr = found[0].address
-                adv_name = found[0].name
+                raise RuntimeError(
+                    "Select your controller from the scan list first, "
+                    "so settings are never read from or written to a nearby device."
+                )
 
             async with self._session(target_addr) as sess:
                 return await sess.read_snapshot(advertised_name=adv_name)
@@ -607,6 +631,8 @@ class KeyLinkerApi:
         try:
             addr = self._require_address()
             slot_int = int(slot)
+            if not 1 <= slot_int <= 8:
+                raise ValueError("Macro slot must be between 1 and 8.")
             loop_int = max(0, int(loop_ms))
 
             async def _task():
@@ -886,7 +912,7 @@ class KeyLinkerApi:
         try:
             target = Path(path).resolve()
             base = profiles.PROFILES_DIR.resolve()
-            if not target.is_relative_to(base):
+            if target.suffix.lower() != ".json" or not target.is_relative_to(base):
                 raise ValueError("Cannot delete files outside profiles directory.")
             if target.exists():
                 target.unlink()
@@ -897,31 +923,45 @@ class KeyLinkerApi:
     def apply_saved_profile(self, path: str) -> dict[str, Any]:
         try:
             addr = self._require_address()
-            prof = profiles.load_profile(Path(path))
+            prof = profiles.load_profile(self._resolve_profile_path(path))
+
+            async def _apply(sess, profile, caps):
+                if profile.sticks and caps.sticks:
+                    await sess.write_curves("sticks", profile.sticks)
+                if profile.triggers and caps.triggers:
+                    await sess.write_curves("triggers", profile.triggers)
+                if profile.has_motor and caps.motors:
+                    await sess.write_motor_and_sleep(
+                        profile.motor_left_pct if profile.motor_left_pct is not None else 50,
+                        profile.motor_right_pct if profile.motor_right_pct is not None else 50,
+                        profile.shutdown_minutes,
+                    )
+                if profile.remappings is not None and caps.changekey:
+                    await sess.write_remappings(profile.remappings)
+                if profile.macros is not None and caps.macros:
+                    for slot, data in profile.macros.items():
+                        seq = str(data.get("sequence", "")).strip()
+                        if seq and seq.lower() != "empty":
+                            await sess.write_macro(
+                                slot, seq, loop_ms=int(data.get("loop_ms", 0))
+                            )
+                        else:
+                            await sess.clear_macro(slot)
 
             async def _task():
                 async with self._session(addr) as sess:
-                    await self._ensure_prewrite_backup(sess, addr)
+                    before = await self._ensure_prewrite_backup(sess, addr)
                     caps = await sess.read_capabilities()
-                    if prof.sticks and caps.sticks:
-                        await sess.write_curves("sticks", prof.sticks)
-                    if prof.triggers and caps.triggers:
-                        await sess.write_curves("triggers", prof.triggers)
-                    if prof.has_motor and caps.motors:
-                        await sess.write_motor_and_sleep(
-                            prof.motor_left_pct if prof.motor_left_pct is not None else 50,
-                            prof.motor_right_pct if prof.motor_right_pct is not None else 50,
-                            prof.shutdown_minutes,
-                        )
-                    if prof.remappings is not None and caps.changekey:
-                        await sess.write_remappings(prof.remappings)
-                    if prof.macros is not None and caps.macros:
-                        for slot, data in prof.macros.items():
-                            seq = str(data.get("sequence", "")).strip()
-                            if seq and seq.lower() != "empty":
-                                await sess.write_macro(
-                                    slot, seq, loop_ms=int(data.get("loop_ms", 0))
-                                )
+                    try:
+                        await _apply(sess, prof, caps)
+                    except Exception:
+                        # Roll back to the pre-apply snapshot so the
+                        # controller is never left half-configured.
+                        try:
+                            await _apply(sess, before.to_profile("rollback"), caps)
+                        except Exception:
+                            pass
+                        raise
                     return await sess.read_snapshot()
 
             snap = self._run_ble(_task(), timeout_s=45.0)
@@ -957,7 +997,7 @@ class KeyLinkerApi:
                 return {"ok": False, "error": "Window not attached"}
             import webview
 
-            prof = profiles.load_profile(Path(path))
+            prof = profiles.load_profile(self._resolve_profile_path(path))
             selected = self._window.create_file_dialog(
                 webview.SAVE_DIALOG,
                 save_filename=f"{Path(path).stem}.json",
@@ -974,11 +1014,17 @@ class KeyLinkerApi:
     def factory_reset_controller(self) -> dict[str, Any]:
         try:
             addr = self._require_address()
-            second_gen = (
-                self._snapshot.device_info.effective_generation >= 2
+            generation = (
+                self._snapshot.device_info.effective_generation
                 if self._snapshot is not None
-                else True
+                else None
             )
+            if generation is None:
+                raise RuntimeError(
+                    "Controller generation is unknown; read the controller "
+                    "settings again before factory reset."
+                )
+            second_gen = generation >= 2
 
             async def _task():
                 async with self._session(addr) as sess:
