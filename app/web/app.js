@@ -60,6 +60,11 @@
   const $ = (id) => document.getElementById(id);
   const api = () => window.pywebview && window.pywebview.api;
   const tr = (s) => (window.KL_I18N ? window.KL_I18N.t(s, state.settings.language) : s);
+  // Escape untrusted text (profile fields, BLE device names, file paths)
+  // before interpolating it into innerHTML templates.
+  const escHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
   const applyDomTranslation = (root = document.body) => {
     if (window.KL_I18N) window.KL_I18N.translateDom(root, state.settings.language);
   };
@@ -640,13 +645,13 @@
       const label = textSpan ? textSpan.textContent : el.textContent.trim();
       if (n < activeStepNum) {
         el.className = clsDone;
-        el.innerHTML = `<span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">check_circle</span><span class="font-label text-label-md">${label}</span>`;
+        el.innerHTML = `<span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">check_circle</span><span class="font-label text-label-md">${escHtml(label)}</span>`;
       } else if (n === activeStepNum) {
         el.className = clsActive;
-        el.innerHTML = `<span class="w-2 h-2 rounded-full bg-signal-teal shrink-0" aria-hidden="true"></span><span class="font-label text-label-md">${label}</span>`;
+        el.innerHTML = `<span class="w-2 h-2 rounded-full bg-signal-teal shrink-0" aria-hidden="true"></span><span class="font-label text-label-md">${escHtml(label)}</span>`;
       } else {
         el.className = clsPending;
-        el.innerHTML = `<span class="w-2 h-2 rounded-full bg-light-outline-strong dark:bg-dark-outline-strong shrink-0" aria-hidden="true"></span><span class="font-label text-label-md">${label}</span>`;
+        el.innerHTML = `<span class="w-2 h-2 rounded-full bg-light-outline-strong dark:bg-dark-outline-strong shrink-0" aria-hidden="true"></span><span class="font-label text-label-md">${escHtml(label)}</span>`;
       }
     });
   }
@@ -2440,13 +2445,13 @@
           row.className = "p-gutter-md rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline flex flex-wrap items-center justify-between gap-gutter-md";
           row.innerHTML = `
             <div class="flex flex-col">
-              <span class="font-title text-title-md">${p.profile_name}</span>
-              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${p.description || p.filename}</span>
+              <span class="font-title text-title-md">${escHtml(p.profile_name)}</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${escHtml(p.description || p.filename)}</span>
             </div>
             <div class="flex items-center gap-gutter-xs">
-              <button type="button" data-prof-apply="${p.path}" class="px-3 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">${tr("Terapkan")}</button>
-              <button type="button" data-prof-export="${p.path}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md">${tr("Ekspor")}</button>
-              <button type="button" data-prof-del="${p.path}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md text-light-error dark:text-dark-error">${tr("Hapus")}</button>
+              <button type="button" data-prof-apply="${escHtml(p.path)}" class="px-3 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">${tr("Terapkan")}</button>
+              <button type="button" data-prof-export="${escHtml(p.path)}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md">${tr("Ekspor")}</button>
+              <button type="button" data-prof-del="${escHtml(p.path)}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md text-light-error dark:text-dark-error">${tr("Hapus")}</button>
             </div>`;
           pList.appendChild(row);
         });
@@ -2466,8 +2471,8 @@
             const row = document.createElement("div");
             row.className = "p-gutter-md rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline flex items-center justify-between gap-gutter-md";
             row.innerHTML = `
-              <span class="font-mono text-mono-sm">${b.filename}</span>
-              <button type="button" data-prof-apply="${b.path}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md hover:border-signal-teal">${tr("Pulihkan")}</button>`;
+              <span class="font-mono text-mono-sm">${escHtml(b.filename)}</span>
+              <button type="button" data-prof-apply="${escHtml(b.path)}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md hover:border-signal-teal">${tr("Pulihkan")}</button>`;
             listContainer.appendChild(row);
           });
         }
@@ -2568,8 +2573,8 @@
           row.className = "p-3 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline flex items-center justify-between gap-2";
           row.innerHTML = `
             <div class="flex flex-col">
-              <span class="font-title text-title-md">${d.name}</span>
-              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${d.address}${d.rssi !== null ? ` (${d.rssi} dBm)` : ""}</span>
+              <span class="font-title text-title-md">${escHtml(d.name)}</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${escHtml(d.address)}${d.rssi !== null ? ` (${escHtml(d.rssi)} dBm)` : ""}</span>
             </div>
             <button type="button" class="px-3 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Pilih &amp; Baca</button>`;
           row.querySelector("button").onclick = () => handleReadController(d.address, d.name);
