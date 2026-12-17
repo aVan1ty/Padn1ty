@@ -1,0 +1,33 @@
+name: Bug Report
+description: Report a bug or crash in Padn1ty
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: app_version
+    attributes:
+      label: Padn1ty Version
+      description: Version shown in Settings (e.g., v1.0.0)
+      placeholder: "v1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: controller_model
+    attributes:
+      label: Controller Model & Connection
+      description: e.g., Gamen Ziro GW1135 (2.4GHz Dongle + PC Bluetooth ON)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and steps to reproduce it.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: false

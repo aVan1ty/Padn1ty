@@ -1,0 +1,31 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+build/
+dist/
+*.spec
+*.egg-info/
+.coverage
+htmlcov/
+
+# App runtime data & secrets
+backups/
+config/
+profiles/
+*.bak
+*.orig.bak
+*.log
+.env
+.env.*
+
+# IDE & OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

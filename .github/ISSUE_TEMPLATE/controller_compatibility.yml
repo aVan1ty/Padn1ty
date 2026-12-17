@@ -1,0 +1,28 @@
+name: Controller Compatibility Report
+description: Share whether your ZhiXu / KeyLinker gamepad works with Padn1ty
+title: "[Compatibility]: "
+labels: ["compatibility"]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Gamepad Brand & Model
+      placeholder: "e.g., Gamen Ziro GW1135"
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Compatibility Status
+      options:
+        - Fully working (Read, Calibrate, Write)
+        - Partially working (please explain below)
+        - Not detected
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Notes (Firmware version, circularity before/after, issues)
+    validations:
+      required: false

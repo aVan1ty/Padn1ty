@@ -1,0 +1,348 @@
+/* Padn1ty - Obsidian Hardware Utility Styles */
+
+:root {
+  color-scheme: dark;
+}
+
+html:not(.dark) {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  user-select: none;
+}
+
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Prevent dropdown chevron from overlapping select text */
+select {
+  padding-right: 2.25rem !important;
+  background-position: right 0.55rem center !important;
+}
+
+/* Custom precision range slider */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #242c37;
+  outline: none;
+  cursor: pointer;
+}
+
+html:not(.dark) input[type="range"] {
+  background: #d7dee6;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #14b8a6;
+  border: 2px solid #0b0d10;
+  cursor: pointer;
+  transition: transform 100ms ease-out;
+}
+
+html:not(.dark) input[type="range"]::-webkit-slider-thumb {
+  background: #006b5f;
+  border-color: #ffffff;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+/* Toggle Switch */
+.kl-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.kl-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.kl-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: #1b212a;
+  border: 1px solid #333e4d;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+
+html:not(.dark) .kl-switch-track {
+  background: #edf1f5;
+  border-color: #b8c3cf;
+}
+
+.kl-switch-thumb {
+  position: absolute;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #949da8;
+  transition: transform 120ms ease-out, background-color 120ms ease-out;
+}
+
+.kl-switch input:checked + .kl-switch-track {
+  background: #14b8a6;
+  border-color: #14b8a6;
+}
+
+html:not(.dark) .kl-switch input:checked + .kl-switch-track {
+  background: #006b5f;
+  border-color: #006b5f;
+}
+
+.kl-switch input:checked + .kl-switch-track + .kl-switch-thumb {
+  transform: translateX(18px);
+  background: #ffffff;
+}
+
+/* Button tester 3-state styles */
+.btn-tile {
+  transition: background-color 80ms ease-out, border-color 80ms ease-out, color 80ms ease-out;
+}
+
+.btn-tile[data-state="untested"] {
+  background-color: #1b212a;
+  border-color: #242c37;
+  color: #949da8;
+}
+
+html:not(.dark) .btn-tile[data-state="untested"] {
+  background-color: #edf1f5;
+  border-color: #d7dee6;
+  color: #525d6b;
+}
+
+.btn-tile[data-state="tested"] {
+  background-color: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #22c55e;
+}
+
+html:not(.dark) .btn-tile[data-state="tested"] {
+  background-color: #c5ffc9;
+  border-color: #006e2f;
+  color: #006e2f;
+}
+
+.btn-tile[data-state="holding"] {
+  background-color: #14b8a6;
+  border-color: #14b8a6;
+  color: #00201c;
+  font-weight: 600;
+}
+
+html:not(.dark) .btn-tile[data-state="holding"] {
+  background-color: #006b5f;
+  border-color: #006b5f;
+  color: #ffffff;
+}
+
+/* Collapsed sidebar mode */
+#sidebar.collapsed {
+  width: 68px !important;
+}
+
+#sidebar.collapsed #brand-title,
+#sidebar.collapsed .nav-group-label,
+#sidebar.collapsed .nav-item-label,
+#sidebar.collapsed #sidebar-footer {
+  display: none !important;
+}
+
+#sidebar.collapsed .nav-link {
+  justify-content: center;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #242c37;
+  border-radius: 9999px;
+}
+
+html:not(.dark) ::-webkit-scrollbar-thumb {
+  background: #b8c3cf;
+}
+
+/* Subtle spinner */
+@keyframes kl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.kl-spin {
+  animation: kl-spin 900ms linear infinite;
+}
+
+/* Compact live preview during calibration ready ("siap-siap") steps */
+#wizard-sticks-stage.kl-cal-minimized,
+#wizard-triggers-stage.kl-cal-minimized {
+  flex: 0 0 auto !important;
+}
+
+#wizard-sticks-stage.kl-cal-minimized article,
+#wizard-triggers-stage.kl-cal-minimized article {
+  padding: 0.75rem 1rem !important;
+  gap: 0.5rem !important;
+}
+
+#wizard-sticks-stage.kl-cal-minimized .relative {
+  width: 5.5rem !important;
+  height: 5.5rem !important;
+}
+
+#wizard-sticks-stage.kl-cal-minimized footer,
+#wizard-triggers-stage.kl-cal-minimized footer {
+  display: none !important;
+}
+
+#wizard-triggers-stage.kl-cal-minimized .h-52 {
+  height: 5.5rem !important;
+}
+
+/* Interactive Xbox-style SVG Gamepad Silhouette */
+#kl-gamepad-svg .gp-shell {
+  fill: #131820;
+  stroke: #2a3342;
+  stroke-width: 2;
+}
+
+html:not(.dark) #kl-gamepad-svg .gp-shell {
+  fill: #f3f6fa;
+  stroke: #c7d1dc;
+}
+
+#kl-gamepad-svg .gp-seam {
+  fill: none;
+  stroke: #242c37;
+  stroke-width: 1.5;
+  opacity: 0.6;
+}
+
+html:not(.dark) #kl-gamepad-svg .gp-seam {
+  stroke: #cbd5e1;
+}
+
+#kl-gamepad-svg .gp-socket {
+  fill: #0d1117;
+  stroke: #242c37;
+  stroke-width: 1.5;
+}
+
+html:not(.dark) #kl-gamepad-svg .gp-socket {
+  fill: #e4eaf1;
+  stroke: #b8c3cf;
+}
+
+#kl-gamepad-svg .gp-trigger-track {
+  fill: #0d1117;
+  stroke: #242c37;
+  stroke-width: 1.5;
+}
+
+html:not(.dark) #kl-gamepad-svg .gp-trigger-track {
+  fill: #e4eaf1;
+  stroke: #b8c3cf;
+}
+
+#kl-gamepad-svg .gp-btn {
+  fill: #1b212a;
+  stroke: #333e4d;
+  stroke-width: 1.5;
+  transition: fill 80ms ease-out, stroke 80ms ease-out;
+}
+
+html:not(.dark) #kl-gamepad-svg .gp-btn {
+  fill: #ffffff;
+  stroke: #b8c3cf;
+}
+
+#kl-gamepad-svg .gp-label {
+  fill: #949da8;
+  transition: fill 80ms ease-out;
+}
+
+html:not(.dark) #kl-gamepad-svg .gp-label {
+  fill: #525d6b;
+}
+
+#kl-gamepad-svg .gp-btn[data-state="tested"] {
+  fill: rgba(16, 185, 129, 0.22);
+  stroke: #10b981;
+}
+
+#kl-gamepad-svg .gp-btn[data-state="tested"] + .gp-label,
+#kl-gamepad-svg .gp-group[data-state="tested"] .gp-label {
+  fill: #10b981;
+}
+
+html:not(.dark) #kl-gamepad-svg .gp-btn[data-state="tested"] + .gp-label,
+html:not(.dark) #kl-gamepad-svg .gp-group[data-state="tested"] .gp-label {
+  fill: #047857;
+}
+
+#kl-gamepad-svg .gp-btn[data-state="holding"] {
+  fill: #14b8a6;
+  stroke: #14b8a6;
+}
+
+#kl-gamepad-svg .gp-btn[data-state="holding"] + .gp-label,
+#kl-gamepad-svg .gp-group[data-state="holding"] .gp-label {
+  fill: #071a17;
+}

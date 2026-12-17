@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Padn1ty</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="stylesheet" href="vendor/fonts.css" />
+  <link rel="stylesheet" href="vendor/tailwind.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-signal-teal/20">
+
+  <div class="h-screen flex w-full overflow-hidden">
+
+    <!-- Left Sidebar Navigation (220px, collapsible) -->
+    <aside id="sidebar" style="width: 220px;" class="shrink-0 bg-light-surface-container dark:bg-dark-surface-container border-r border-light-outline dark:border-dark-outline flex flex-col justify-between transition-colors duration-surface-enter">
+      <div class="flex flex-col">
+        <!-- Brand Mark Header (56px) -->
+        <div style="height: 56px;" class="px-gutter-md border-b border-light-outline dark:border-dark-outline flex items-center justify-between gap-gutter-xs">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <img src="icon.png" alt="Padn1ty" class="w-7 h-7 rounded-md shrink-0 select-none" />
+            <span id="brand-title" class="font-headline text-label-lg text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">Padn1ty</span>
+          </div>
+          <button id="collapse-btn" type="button" aria-label="Ciutkan sidebar" class="inline-flex items-center justify-center w-7 h-7 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+        </div>
+
+        <!-- Grouped Navigation -->
+        <nav aria-label="Navigasi utama" class="p-gutter-md flex flex-col gap-gutter-xl">
+          <!-- Group 1: TES & KALIBRASI -->
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="nav-group-label px-gutter-sm font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">TES &amp; KALIBRASI</span>
+            <a href="#tes-controller" data-route="tes-controller" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">stadia_controller</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Tes Controller</span>
+            </a>
+            <a href="#kalibrasi-stik" data-route="kalibrasi-stik" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">adjust</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Kalibrasi Stik</span>
+            </a>
+            <a href="#kalibrasi-trigger" data-route="kalibrasi-trigger" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">speed</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Kalibrasi Trigger</span>
+            </a>
+          </div>
+
+          <!-- Group 2: ATUR CONTROLLER -->
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="nav-group-label px-gutter-sm font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">ATUR CONTROLLER</span>
+            <a href="#stik-trigger" data-route="stik-trigger" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">tune</span>
+              <span class="nav-item-label font-label text-label-lg">Stik &amp; Trigger</span>
+            </a>
+            <a href="#getaran-tidur" data-route="getaran-tidur" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">vibration</span>
+              <span class="nav-item-label font-label text-label-lg">Getaran &amp; Tidur</span>
+            </a>
+            <a href="#tombol-makro" data-route="tombol-makro" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">keyboard_command_key</span>
+              <span class="nav-item-label font-label text-label-lg">Tombol &amp; Makro</span>
+            </a>
+          </div>
+
+          <!-- Group 3: SISTEM -->
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="nav-group-label px-gutter-sm font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">SISTEM</span>
+            <a href="#profil" data-route="profil" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">layers</span>
+              <span class="nav-item-label font-label text-label-lg">Profil</span>
+            </a>
+            <a href="#setelan" data-route="setelan" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">settings</span>
+              <span class="nav-item-label font-label text-label-lg">Setelan</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Subtle Device Footer -->
+      <div id="sidebar-footer" class="p-gutter-md border-t border-light-outline dark:border-dark-outline flex flex-col gap-gutter-xs">
+        <div id="status-pill" role="status" class="w-full inline-flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface min-w-0">
+          <span id="status-dot" class="w-2 h-2 rounded-full bg-light-on-surface-variant dark:bg-dark-on-surface-variant shrink-0" aria-hidden="true"></span>
+          <span id="status-text" class="font-label text-label-sm truncate">Controller: Belum terdeteksi</span>
+        </div>
+        <div class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Controller Aktif</span>
+          <span id="sidebar-slot-badge" class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums">Controller 1</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0 h-screen">
+      <!-- Mount container for exact Stitch <main> views -->
+      <div id="view-mount" class="flex-1 flex flex-col min-w-0 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" hidden>
+    <div class="w-full max-w-md p-gutter-xl rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-xs">
+        <h3 id="modal-title" class="font-headline text-headline-md">Konfirmasi</h3>
+        <p id="modal-body" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+      </div>
+      <div class="flex items-center justify-end gap-gutter-sm">
+        <button id="modal-cancel-btn" type="button" class="px-gutter-md h-9 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-label text-label-lg">Batal</button>
+        <button id="modal-ok-btn" type="button" class="px-gutter-lg h-9 rounded bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-lg">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-spammable BLE Loading Overlay -->
+  <div id="ble-loading-modal" class="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4" hidden>
+    <div class="w-full max-w-sm p-gutter-xl rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline flex flex-col items-center text-center gap-gutter-md">
+      <span class="material-symbols-outlined text-[32px] text-light-primary dark:text-dark-primary kl-spin" aria-hidden="true">sync</span>
+      <div class="flex flex-col gap-gutter-xs">
+        <h3 id="ble-loading-title" class="font-headline text-headline-md">Menyimpan ke Controller...</h3>
+        <p id="ble-loading-desc" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Mohon tunggu, sedang menulis dan memverifikasi setelan.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="views.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

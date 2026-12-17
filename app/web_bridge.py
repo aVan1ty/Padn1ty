@@ -1,0 +1,1022 @@
+"""Qt-free pywebview JavaScript-to-Python bridge for Padn1ty.
+
+Reuses all proven backend modules in `app/core/` (250 Hz XInput monitor,
+on-demand BLE session with NORMAL_MODE + disconnect cleanup, hardware safety
+guardrails, stick/trigger calibration math, and %APPDATA% profile storage).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import threading
+import time
+import urllib.error
+import urllib.request
+import webbrowser
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+from bleak import BleakScanner
+
+from . import APP_NAME, PUBLIC_REPO, PUBLIC_REPO_URL, __version__
+from .core import calibration, profiles, protocol as p, settings as cfg
+from .core.ble_service import (
+    SCAN_ROUND_S,
+    VENDOR_MAC_PREFIXES,
+    ControllerSnapshot,
+    FoundDevice,
+    _BleSession,
+    is_keylinker_device,
+)
+from .core.xinput_monitor import StickStats, XInputMonitor
+
+
+def _curve_to_dict(c: p.Curve) -> dict[str, Any]:
+    return {
+        "inner_deadzone": int(c.inner_deadzone),
+        "outer_raw": int(c.outer_raw),
+        "outer_deadzone": int(c.outer_deadzone),
+        "point1": [int(c.point1[0]), int(c.point1[1])],
+        "point2": [int(c.point2[0]), int(c.point2[1])],
+        "flags": int(c.flags),
+        "invert_x": bool(c.flags & p.FLAG_INVERT_X),
+        "invert_y": bool(c.flags & p.FLAG_INVERT_Y),
+        "swap": bool(c.flags & p.FLAG_SWAP),
+        "max_progress": int(c.max_progress),
+    }
+
+
+def _curve_from_dict(d: dict[str, Any], max_progress: int) -> p.Curve:
+    inner = int(d["inner_deadzone"])
+    if "outer_raw" in d:
+        outer_raw = int(d["outer_raw"])
+    else:
+        outer_raw = max_progress - int(d["outer_deadzone"])
+    flags = int(d.get("flags", 0))
+    if "invert_x" in d or "invert_y" in d or "swap" in d:
+        flags = 0
+        if d.get("invert_x"):
+            flags |= p.FLAG_INVERT_X
+        if d.get("invert_y"):
+            flags |= p.FLAG_INVERT_Y
+        if d.get("swap"):
+            flags |= p.FLAG_SWAP
+    p1 = d["point1"]
+    p2 = d["point2"]
+    c = p.Curve(
+        inner_deadzone=inner,
+        outer_raw=outer_raw,
+        point1=(int(p1[0]), int(p1[1])),
+        point2=(int(p2[0]), int(p2[1])),
+        flags=flags,
+        max_progress=max_progress,
+    )
+    c.validate()
+    return c
+
+
+def _stats_to_dict(st: StickStats) -> dict[str, Any]:
+    return {
+        "max_left": round(st.max_left, 4),
+        "max_right": round(st.max_right, 4),
+        "max_up": round(st.max_up, 4),
+        "max_down": round(st.max_down, 4),
+        "circularity_error_pct": round(st.circularity_error_pct, 2),
+        "resting_jitter": round(st.rest_jitter, 4),
+        "sector_max": [round(v, 4) for v in st.sector_max],
+    }
+
+
+def _snapshot_to_dict(snap: ControllerSnapshot) -> dict[str, Any]:
+    caps = snap.capabilities
+    info = snap.device_info
+    raw_name = snap.device_name or snap.advertised_name or ""
+    prod_name = p.product_name(raw_name, info.vid, info.pid) or raw_name or "KeyLinker Controller"
+    return {
+        "address": snap.address,
+        "advertised_name": snap.advertised_name,
+        "device_name": prod_name,
+        "product_name": prod_name,
+        "vid": info.vid,
+        "pid": info.pid,
+        "firmware": info.version,
+        "capabilities": {
+            "sticks": bool(caps.sticks),
+            "triggers": bool(caps.triggers),
+            "motors": bool(caps.motors),
+            "changekey": bool(caps.changekey),
+            "macros": bool(caps.macros),
+            "second_gen_recover": bool(info.effective_generation >= 2),
+            "macro_slots": list(caps.macro_slots),
+        },
+        "sticks": [_curve_to_dict(c) for c in snap.sticks],
+        "triggers": [_curve_to_dict(c) for c in snap.triggers],
+        "motor_left_pct": int(snap.motor_left_pct),
+        "motor_right_pct": int(snap.motor_right_pct),
+        "shutdown_minutes": snap.shutdown_minutes,
+        "changekey_sources": list(snap.changekey_sources),
+        "remappings": {str(k): int(v) for k, v in snap.remappings.items()},
+        "macro_limits": dict(snap.macro_limits),
+        "macros": {
+            str(slot): {
+                "sequence": prog.as_sequence(),
+                "loop_ms": int(prog.loop_interval_ms),
+            }
+            for slot, prog in snap.macros.items()
+        },
+    }
+
+
+def _profile_item_to_dict(path: Path, prof: profiles.ControllerProfile) -> dict[str, Any]:
+    return {
+        "path": str(path),
+        "filename": path.name,
+        "profile_name": prof.profile_name,
+        "description": prof.description,
+        "device": prof.device,
+        "has_sticks": bool(prof.sticks),
+        "has_triggers": bool(prof.triggers),
+        "has_motor": bool(prof.has_motor),
+        "has_remappings": prof.remappings is not None,
+        "has_macros": prof.macros is not None,
+    }
+
+
+class KeyLinkerApi:
+    """Thread-safe API exposed to the pywebview frontend via `window.pywebview.api`."""
+
+    def __init__(self, start_monitor: bool = True) -> None:
+        self._settings = cfg.AppSettings.load()
+        self._monitor = XInputMonitor(slot=self._settings.xinput_slot)
+        if start_monitor:
+            self._monitor.start()
+
+        self._loop = asyncio.new_event_loop()
+        self._thread = threading.Thread(
+            target=self._run_loop, name="KeyLinkerBleWeb", daemon=True
+        )
+        self._thread.start()
+
+        self._active_session: _BleSession | None = None
+        self._backed_up_macs: set[str] = set()
+        self._snapshot: ControllerSnapshot | None = None
+        self._window: Any = None
+        self._ble_lock = threading.Lock()
+        self._shutting_down = False
+        self._bt_radio_state: str = "unknown"
+        self._bt_radio_checked_at: float = 0.0
+        self._bt_radio_checking: bool = False
+        self._bt_radio_future: Any = None
+        self._maybe_refresh_bt_radio(force=True)
+
+    def attach_window(self, window: Any) -> None:
+        self._window = window
+
+    def _run_loop(self) -> None:
+        asyncio.set_event_loop(self._loop)
+        self._loop.run_forever()
+
+    @asynccontextmanager
+    async def _session(self, address: str):
+        sess = _BleSession(address)
+        self._active_session = sess
+        await sess.connect()
+        try:
+            yield sess
+        finally:
+            try:
+                await sess.close()
+            finally:
+                self._active_session = None
+
+    async def _ensure_prewrite_backup(self, sess: _BleSession, address: str) -> None:
+        mac_key = profiles.sanitize_mac(address)
+        if mac_key in self._backed_up_macs:
+            return
+        snap = await sess.read_snapshot()
+        profiles.save_prewrite_backup(address, snap.to_profile("auto_prewrite_backup"))
+        self._backed_up_macs.add(mac_key)
+
+    def _run_ble(self, coro, timeout_s: float = 35.0):
+        with self._ble_lock:
+            fut = asyncio.run_coroutine_threadsafe(coro, self._loop)
+            return fut.result(timeout=timeout_s)
+
+    def _require_address(self, address: str = "") -> str:
+        addr = (address or "").strip().upper()
+        if addr:
+            return addr
+        if self._snapshot is not None and self._snapshot.address:
+            return self._snapshot.address
+        if self._settings.last_ble_address:
+            return self._settings.last_ble_address.upper()
+        raise RuntimeError("No controller selected yet. Scan or click Read Settings first.")
+
+    # ------------------------------------------------------------------ #
+    # Fast XInput & Init endpoints
+    # ------------------------------------------------------------------ #
+
+    def get_init_state(self) -> dict[str, Any]:
+        key_options = [
+            {"code": int(k), "name": k.name}
+            for k in p.Key
+            if k not in (p.Key.SELECT_LEGACY, p.Key.START_LEGACY)
+        ]
+        presets = {
+            name: {
+                "point1": [int(pts[0][0]), int(pts[0][1])],
+                "point2": [int(pts[1][0]), int(pts[1][1])],
+            }
+            for name, pts in p.CURVE_PRESETS.items()
+        }
+        return {
+            "ok": True,
+            "settings": {
+                "theme": self._settings.theme,
+                "language": self._settings.language,
+                "refresh_mode": self._settings.refresh_mode,
+                "config_mode": self._settings.config_mode,
+                "last_ble_address": self._settings.last_ble_address,
+                "last_ble_name": self._settings.last_ble_name,
+                "xinput_slot": self._settings.xinput_slot,
+            },
+            "snapshot": _snapshot_to_dict(self._snapshot) if self._snapshot else None,
+            "profiles": [
+                _profile_item_to_dict(path, prof)
+                for path, prof in profiles.list_profiles()
+            ],
+            "backups": [
+                _profile_item_to_dict(path, prof)
+                for path, prof in profiles.list_backups()
+            ],
+            "key_options": key_options,
+            "curve_presets": presets,
+            "app_info": {
+                "name": APP_NAME,
+                "version": __version__,
+                "repo_url": PUBLIC_REPO_URL,
+                "issues_url": f"{PUBLIC_REPO_URL}/issues",
+                "releases_url": f"{PUBLIC_REPO_URL}/releases",
+            },
+        }
+
+    @staticmethod
+    def _parse_semver(tag: str) -> tuple[int, ...]:
+        cleaned = (tag or "").strip().lstrip("vV")
+        parts: list[int] = []
+        for token in cleaned.split("."):
+            m = re.match(r"^(\d+)", token.strip())
+            if not m:
+                break
+            parts.append(int(m.group(1)))
+        return tuple(parts) if parts else (0,)
+
+    def check_for_updates(self) -> dict[str, Any]:
+        api_url = f"https://api.github.com/repos/{PUBLIC_REPO}/releases/latest"
+        req = urllib.request.Request(
+            api_url,
+            headers={
+                "User-Agent": f"{APP_NAME}/{__version__}",
+                "Accept": "application/vnd.github+json",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=8.0) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            latest_tag = str(data.get("tag_name") or __version__).strip()
+            release_url = str(data.get("html_url") or f"{PUBLIC_REPO_URL}/releases").strip()
+            has_update = self._parse_semver(latest_tag) > self._parse_semver(__version__)
+            return {
+                "ok": True,
+                "current": __version__,
+                "latest": latest_tag,
+                "has_update": has_update,
+                "release_url": release_url,
+            }
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return {
+                    "ok": True,
+                    "current": __version__,
+                    "latest": __version__,
+                    "has_update": False,
+                    "release_url": f"{PUBLIC_REPO_URL}/releases",
+                }
+            return {
+                "ok": False,
+                "error": "Tidak dapat menghubungi GitHub. Periksa koneksi internet Anda.",
+            }
+        except Exception:
+            return {
+                "ok": False,
+                "error": "Tidak dapat menghubungi GitHub. Periksa koneksi internet Anda.",
+            }
+
+    def open_external_url(self, url: str) -> dict[str, Any]:
+        if not isinstance(url, str) or not url.startswith(PUBLIC_REPO_URL):
+            return {"ok": False, "error": "URL tidak diizinkan."}
+        try:
+            webbrowser.open(url)
+            return {"ok": True}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    async def _query_bt_radio_state(self) -> str:
+        try:
+            import winrt.windows.devices.bluetooth as bt
+            from winrt.windows.devices.radios import RadioState
+
+            adapter = await bt.BluetoothAdapter.get_default_async()
+            if adapter is None or not adapter.is_low_energy_supported:
+                return "unsupported"
+            radio = await adapter.get_radio_async()
+            if radio is None:
+                return "off"
+            return "on" if radio.state == RadioState.ON else "off"
+        except Exception:
+            return "unknown"
+
+    def _maybe_refresh_bt_radio(self, force: bool = False) -> None:
+        if self._shutting_down or self._bt_radio_checking:
+            return
+        now = time.monotonic()
+        if not force and (now - self._bt_radio_checked_at) < 2.0:
+            return
+        if not self._thread.is_alive() or not self._loop.is_running():
+            return
+        self._bt_radio_checking = True
+
+        async def _refresh() -> None:
+            try:
+                if self._shutting_down:
+                    return
+                self._bt_radio_state = await self._query_bt_radio_state()
+            finally:
+                self._bt_radio_checked_at = time.monotonic()
+                self._bt_radio_checking = False
+
+        try:
+            self._bt_radio_future = asyncio.run_coroutine_threadsafe(_refresh(), self._loop)
+        except RuntimeError:
+            self._bt_radio_checking = False
+
+    def get_live_state(self) -> dict[str, Any]:
+        self._maybe_refresh_bt_radio()
+        snap, left_st, right_st = self._monitor.read_snapshot()
+        return {
+            "connected": snap.connected,
+            "slot": snap.slot,
+            "connected_slots": self._monitor.connected_slots(),
+            "transport": snap.transport,
+            "bt_radio": self._bt_radio_state,
+            "lx": round(snap.lx, 4),
+            "ly": round(snap.ly, 4),
+            "rx": round(snap.rx, 4),
+            "ry": round(snap.ry, 4),
+            "lt": round(snap.lt, 4),
+            "rt": round(snap.rt, 4),
+            "buttons": snap.buttons,
+            "pressed": snap.pressed_names(),
+            "left_stats": _stats_to_dict(left_st),
+            "right_stats": _stats_to_dict(right_st),
+        }
+
+    def set_slot(self, slot: int) -> dict[str, Any]:
+        slot_int = max(0, min(3, int(slot)))
+        self._monitor.set_slot(slot_int)
+        self._settings.xinput_slot = slot_int
+        self._settings.save()
+        return {"ok": True, "slot": slot_int}
+
+    def reset_monitor_stats(self) -> dict[str, Any]:
+        self._monitor.reset_stats()
+        return {"ok": True}
+
+    def test_rumble(self, left_pct: int, right_pct: int, duration_ms: int = 1000) -> dict[str, Any]:
+        self._monitor.test_rumble(
+            int(left_pct),
+            int(right_pct),
+            duration_s=max(0.1, int(duration_ms) / 1000.0),
+        )
+        return {"ok": True}
+
+    def set_rumble_continuous(
+        self, enabled: bool, left_pct: int = 80, right_pct: int = 80
+    ) -> dict[str, Any]:
+        if enabled:
+            self._monitor.set_rumble(int(left_pct), int(right_pct))
+        else:
+            self._monitor.stop_rumble()
+        return {"ok": True, "enabled": bool(enabled)}
+
+    def update_settings(self, patch: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(patch, dict):
+            return {"ok": False, "error": "Invalid settings payload"}
+        if patch.get("theme") in ("dark", "light"):
+            self._settings.theme = patch["theme"]
+        if patch.get("language") in ("id", "en"):
+            self._settings.language = patch["language"]
+        if str(patch.get("refresh_mode", "")) in ("auto", "60", "120"):
+            self._settings.refresh_mode = str(patch["refresh_mode"])
+        if patch.get("config_mode") in ("simple", "advance"):
+            self._settings.config_mode = patch["config_mode"]
+        if "last_ble_address" in patch:
+            self._settings.last_ble_address = str(patch["last_ble_address"]).upper()
+        if "last_ble_name" in patch:
+            self._settings.last_ble_name = str(patch["last_ble_name"])
+        self._settings.save()
+        return {"ok": True}
+
+    # ------------------------------------------------------------------ #
+    # BLE Discovery, Snapshot & Write Operations
+    # ------------------------------------------------------------------ #
+
+    async def _scan_async(self, timeout_s: float = 5.0) -> list[FoundDevice]:
+        found_map: dict[str, FoundDevice] = {}
+
+        def _seen(device, adv) -> None:
+            name = getattr(adv, "local_name", None) or device.name or ""
+            rssi = getattr(adv, "rssi", None)
+            uuids = getattr(adv, "service_uuids", ()) or ()
+            if is_keylinker_device(name, device.address, uuids):
+                addr = device.address.upper()
+                prev = found_map.get(addr)
+                best_rssi = (
+                    rssi
+                    if prev is None or (rssi is not None and (prev.rssi is None or rssi > prev.rssi))
+                    else prev.rssi
+                )
+                found_map[addr] = FoundDevice(
+                    address=addr,
+                    name=name or (prev.name if prev else "") or "Unknown KeyLinker",
+                    rssi=best_rssi,
+                    is_known_prefix=addr.startswith(VENDOR_MAC_PREFIXES),
+                )
+
+        remaining = timeout_s
+        while remaining > 0:
+            window = min(SCAN_ROUND_S, remaining)
+            scanner = BleakScanner(detection_callback=_seen)
+            await scanner.start()
+            try:
+                await asyncio.sleep(window)
+            finally:
+                await scanner.stop()
+            remaining -= window
+
+        return sorted(
+            found_map.values(),
+            key=lambda d: (not d.is_known_prefix, -(d.rssi if d.rssi is not None else -999)),
+        )
+
+    def scan_devices(self, timeout_s: float = 5.0) -> dict[str, Any]:
+        try:
+            devices = self._run_ble(self._scan_async(float(timeout_s)), timeout_s=float(timeout_s) + 10.0)
+            return {
+                "ok": True,
+                "devices": [
+                    {
+                        "address": d.address,
+                        "name": d.name,
+                        "rssi": d.rssi,
+                        "is_known_prefix": d.is_known_prefix,
+                    }
+                    for d in devices
+                ],
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def read_controller(self, address: str = "", advertised_name: str = "") -> dict[str, Any]:
+        async def _task():
+            target_addr = (address or "").strip().upper()
+            adv_name = advertised_name
+            if not target_addr and self._snapshot is not None:
+                target_addr = self._snapshot.address
+                adv_name = adv_name or self._snapshot.advertised_name
+            if not target_addr and self._settings.last_ble_address:
+                target_addr = self._settings.last_ble_address.upper()
+                adv_name = adv_name or self._settings.last_ble_name
+            if not target_addr:
+                found = await self._scan_async(4.5)
+                if not found:
+                    raise RuntimeError("No KeyLinker controller found. Make sure controller & PC Bluetooth are on.")
+                target_addr = found[0].address
+                adv_name = found[0].name
+
+            async with self._session(target_addr) as sess:
+                return await sess.read_snapshot(advertised_name=adv_name)
+
+        try:
+            snap = self._run_ble(_task(), timeout_s=35.0)
+            self._snapshot = snap
+            self._settings.last_ble_address = snap.address
+            self._settings.last_ble_name = snap.device_name or snap.advertised_name
+            self._settings.save()
+            return {"ok": True, "snapshot": _snapshot_to_dict(snap)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def write_sticks(self, curves: list[dict[str, Any]]) -> dict[str, Any]:
+        try:
+            addr = self._require_address()
+            parsed = [_curve_from_dict(c, p.STICK_MAX_PROGRESS) for c in curves]
+
+            async def _task():
+                async with self._session(addr) as sess:
+                    await self._ensure_prewrite_backup(sess, addr)
+                    return await sess.write_curves("sticks", parsed)
+
+            got = self._run_ble(_task())
+            if self._snapshot is not None:
+                self._snapshot.sticks = list(got)
+            self._monitor.reset_stats()
+            return {"ok": True, "sticks": [_curve_to_dict(c) for c in got]}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def write_triggers(self, curves: list[dict[str, Any]]) -> dict[str, Any]:
+        try:
+            addr = self._require_address()
+            parsed = [_curve_from_dict(c, p.TRIGGER_MAX_PROGRESS) for c in curves]
+
+            async def _task():
+                async with self._session(addr) as sess:
+                    await self._ensure_prewrite_backup(sess, addr)
+                    return await sess.write_curves("triggers", parsed)
+
+            got = self._run_ble(_task())
+            if self._snapshot is not None:
+                self._snapshot.triggers = list(got)
+            self._monitor.reset_stats()
+            return {"ok": True, "triggers": [_curve_to_dict(c) for c in got]}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def write_motor_and_sleep(
+        self, left_pct: int, right_pct: int, shutdown_minutes: int | None
+    ) -> dict[str, Any]:
+        try:
+            addr = self._require_address()
+            l_val = max(0, min(100, int(left_pct)))
+            r_val = max(0, min(100, int(right_pct)))
+            shut_val = None if shutdown_minutes is None else max(1, min(30, int(shutdown_minutes)))
+
+            async def _task():
+                async with self._session(addr) as sess:
+                    await self._ensure_prewrite_backup(sess, addr)
+                    return await sess.write_motor_and_sleep(l_val, r_val, shut_val)
+
+            got_l, got_r, got_shut = self._run_ble(_task())
+            if self._snapshot is not None:
+                self._snapshot.motor_left_pct = got_l
+                self._snapshot.motor_right_pct = got_r
+                self._snapshot.shutdown_minutes = got_shut
+            return {
+                "ok": True,
+                "motor_left_pct": got_l,
+                "motor_right_pct": got_r,
+                "shutdown_minutes": got_shut,
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def write_remappings(self, changes: dict[str, int]) -> dict[str, Any]:
+        try:
+            addr = self._require_address()
+            parsed = {int(k): int(v) for k, v in changes.items()}
+
+            async def _task():
+                async with self._session(addr) as sess:
+                    await self._ensure_prewrite_backup(sess, addr)
+                    return await sess.write_remappings(parsed)
+
+            got = self._run_ble(_task())
+            if self._snapshot is not None:
+                self._snapshot.remappings = dict(got)
+            return {"ok": True, "remappings": {str(k): int(v) for k, v in got.items()}}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def write_macro(self, slot: int, sequence: str, loop_ms: int = 0) -> dict[str, Any]:
+        try:
+            addr = self._require_address()
+            slot_int = int(slot)
+            loop_int = max(0, int(loop_ms))
+
+            async def _task():
+                async with self._session(addr) as sess:
+                    await self._ensure_prewrite_backup(sess, addr)
+                    return await sess.write_macro(slot_int, sequence, loop_ms=loop_int)
+
+            got = self._run_ble(_task())
+            if self._snapshot is not None:
+                if got is None:
+                    self._snapshot.macros.pop(slot_int, None)
+                else:
+                    self._snapshot.macros[slot_int] = got
+            return {
+                "ok": True,
+                "slot": slot_int,
+                "macro": (
+                    {"sequence": got.as_sequence(), "loop_ms": got.loop_interval_ms}
+                    if got
+                    else None
+                ),
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def clear_macro(self, slot: int) -> dict[str, Any]:
+        try:
+            addr = self._require_address()
+            slot_int = int(slot)
+
+            async def _task():
+                async with self._session(addr) as sess:
+                    await self._ensure_prewrite_backup(sess, addr)
+                    await sess.clear_macro(slot_int)
+
+            self._run_ble(_task())
+            if self._snapshot is not None:
+                self._snapshot.macros.pop(slot_int, None)
+            return {"ok": True, "slot": slot_int}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    # ------------------------------------------------------------------ #
+    # Guided Calibration (Stick & Trigger)
+    # ------------------------------------------------------------------ #
+
+    def compute_and_apply_stick_cal(
+        self,
+        left_rest: list[list[float]],
+        left_samples: list[list[float]],
+        right_rest: list[list[float]],
+        right_samples: list[list[float]],
+        apply_to_controller: bool = False,
+    ) -> dict[str, Any]:
+        try:
+            cur_l_curve = (
+                self._snapshot.sticks[0]
+                if self._snapshot and len(self._snapshot.sticks) >= 1
+                else None
+            )
+            cur_r_curve = (
+                self._snapshot.sticks[1]
+                if self._snapshot and len(self._snapshot.sticks) >= 2
+                else None
+            )
+            cur_l_outer = cur_l_curve.outer_deadzone if cur_l_curve else 92
+            cur_r_outer = cur_r_curve.outer_deadzone if cur_r_curve else 92
+            l_flags = cur_l_curve.flags if cur_l_curve else 0
+            r_flags = cur_r_curve.flags if cur_r_curve else 0
+
+            l_res = calibration.compute_stick_calibration(
+                "left",
+                [(float(x), float(y)) for x, y in left_rest],
+                [(float(x), float(y)) for x, y in left_samples],
+                base_flags=l_flags,
+                current_outer_deadzone=cur_l_outer,
+                current_curve=cur_l_curve,
+            )
+            r_res = calibration.compute_stick_calibration(
+                "right",
+                [(float(x), float(y)) for x, y in right_rest],
+                [(float(x), float(y)) for x, y in right_samples],
+                base_flags=r_flags,
+                current_outer_deadzone=cur_r_outer,
+                current_curve=cur_r_curve,
+            )
+
+            curves = [l_res.recommended_curve, r_res.recommended_curve]
+            applied = False
+            if apply_to_controller:
+                addr = self._require_address()
+
+                async def _task():
+                    async with self._session(addr) as sess:
+                        await self._ensure_prewrite_backup(sess, addr)
+                        return await sess.write_curves("sticks", curves)
+
+                curves = self._run_ble(_task())
+                if self._snapshot is not None:
+                    self._snapshot.sticks = list(curves)
+                self._monitor.reset_stats()
+                applied = True
+
+            return {
+                "ok": True,
+                "applied": applied,
+                "snapshot": _snapshot_to_dict(self._snapshot) if self._snapshot else None,
+                "left": {
+                    "sectors_covered": l_res.sectors_covered,
+                    "circularity_error_pct": round(l_res.raw_circularity_error_pct, 2),
+                    "outer_preserved": l_res.outer_preserved,
+                    "curve": _curve_to_dict(curves[0]),
+                },
+                "right": {
+                    "sectors_covered": r_res.sectors_covered,
+                    "circularity_error_pct": round(r_res.raw_circularity_error_pct, 2),
+                    "outer_preserved": r_res.outer_preserved,
+                    "curve": _curve_to_dict(curves[1]),
+                },
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def compute_and_apply_trigger_cal(
+        self,
+        lt_rest: list[float],
+        lt_peaks: list[float],
+        rt_rest: list[float],
+        rt_peaks: list[float],
+        apply_to_controller: bool = False,
+    ) -> dict[str, Any]:
+        try:
+            cur_lt_outer = (
+                self._snapshot.triggers[0].outer_deadzone
+                if self._snapshot and len(self._snapshot.triggers) >= 1
+                else p.TRIGGER_MAX_PROGRESS
+            )
+            cur_rt_outer = (
+                self._snapshot.triggers[1].outer_deadzone
+                if self._snapshot and len(self._snapshot.triggers) >= 2
+                else p.TRIGGER_MAX_PROGRESS
+            )
+            lt_res = calibration.compute_trigger_calibration(
+                "LT",
+                [float(v) for v in lt_rest],
+                [float(v) for v in lt_peaks],
+                current_outer_deadzone=cur_lt_outer,
+            )
+            rt_res = calibration.compute_trigger_calibration(
+                "RT",
+                [float(v) for v in rt_rest],
+                [float(v) for v in rt_peaks],
+                current_outer_deadzone=cur_rt_outer,
+            )
+            curves = [lt_res.recommended_curve, rt_res.recommended_curve]
+            applied = False
+            if apply_to_controller:
+                addr = self._require_address()
+
+                async def _task():
+                    async with self._session(addr) as sess:
+                        await self._ensure_prewrite_backup(sess, addr)
+                        return await sess.write_curves("triggers", curves)
+
+                curves = self._run_ble(_task())
+                if self._snapshot is not None:
+                    self._snapshot.triggers = list(curves)
+                self._monitor.reset_stats()
+                applied = True
+
+            return {
+                "ok": True,
+                "applied": applied,
+                "snapshot": _snapshot_to_dict(self._snapshot) if self._snapshot else None,
+                "lt": {
+                    "rest_max": round(lt_res.rest_max, 4),
+                    "max_pull": round(lt_res.max_pull, 4),
+                    "outer_preserved": lt_res.outer_preserved,
+                    "curve": _curve_to_dict(curves[0]),
+                },
+                "rt": {
+                    "rest_max": round(rt_res.rest_max, 4),
+                    "max_pull": round(rt_res.max_pull, 4),
+                    "outer_preserved": rt_res.outer_preserved,
+                    "curve": _curve_to_dict(curves[1]),
+                },
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def reset_curves_for_raw_cal(self, target: str = "sticks") -> dict[str, Any]:
+        """Reset stick or trigger curves to neutral 1:1 linear so raw sensor reach is exposed."""
+        try:
+            if target not in ("sticks", "triggers"):
+                raise ValueError(f"Invalid target: {target}")
+            if self._snapshot is None:
+                read_res = self.read_controller()
+                if not read_res.get("ok"):
+                    return read_res
+            addr = self._require_address()
+            if target == "sticks":
+                existing = self._snapshot.sticks if self._snapshot else []
+                max_prog = p.STICK_MAX_PROGRESS
+                inner_dz = 4
+            else:
+                existing = self._snapshot.triggers if self._snapshot else []
+                max_prog = p.TRIGGER_MAX_PROGRESS
+                inner_dz = 2
+
+            neutral_curves = [
+                p.Curve(
+                    inner_deadzone=inner_dz,
+                    outer_raw=0,
+                    point1=p.LINEAR_POINT1,
+                    point2=p.LINEAR_POINT2,
+                    flags=existing[idx].flags if idx < len(existing) else 0,
+                    max_progress=max_prog,
+                )
+                for idx in range(2)
+            ]
+            for c in neutral_curves:
+                c.validate()
+
+            async def _task():
+                async with self._session(addr) as sess:
+                    await self._ensure_prewrite_backup(sess, addr)
+                    return await sess.write_curves(target, neutral_curves)
+
+            got = self._run_ble(_task())
+            if self._snapshot is not None:
+                if target == "sticks":
+                    self._snapshot.sticks = list(got)
+                else:
+                    self._snapshot.triggers = list(got)
+            self._monitor.reset_stats()
+            return {
+                "ok": True,
+                "snapshot": _snapshot_to_dict(self._snapshot) if self._snapshot else None,
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    # ------------------------------------------------------------------ #
+    # Profiles, Backups & Factory Reset
+    # ------------------------------------------------------------------ #
+
+    def list_all_profiles(self) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "profiles": [
+                _profile_item_to_dict(path, prof)
+                for path, prof in profiles.list_profiles()
+            ],
+            "backups": [
+                _profile_item_to_dict(path, prof)
+                for path, prof in profiles.list_backups()
+            ],
+        }
+
+    def save_current_profile(self, name: str, description: str = "") -> dict[str, Any]:
+        try:
+            clean_name = (name or "").strip()
+            if not clean_name:
+                raise ValueError("Profile name cannot be empty.")
+            if self._snapshot is None:
+                raise RuntimeError("Read controller settings first before saving a profile.")
+            prof = self._snapshot.to_profile(clean_name, description=description.strip())
+            saved_path = profiles.save_profile(prof)
+            return {
+                "ok": True,
+                "profile": _profile_item_to_dict(saved_path, prof),
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def delete_saved_profile(self, path: str) -> dict[str, Any]:
+        try:
+            target = Path(path).resolve()
+            base = profiles.PROFILES_DIR.resolve()
+            if not target.is_relative_to(base):
+                raise ValueError("Cannot delete files outside profiles directory.")
+            if target.exists():
+                target.unlink()
+            return {"ok": True}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def apply_saved_profile(self, path: str) -> dict[str, Any]:
+        try:
+            addr = self._require_address()
+            prof = profiles.load_profile(Path(path))
+
+            async def _task():
+                async with self._session(addr) as sess:
+                    await self._ensure_prewrite_backup(sess, addr)
+                    caps = await sess.read_capabilities()
+                    if prof.sticks and caps.sticks:
+                        await sess.write_curves("sticks", prof.sticks)
+                    if prof.triggers and caps.triggers:
+                        await sess.write_curves("triggers", prof.triggers)
+                    if prof.has_motor and caps.motors:
+                        await sess.write_motor_and_sleep(
+                            prof.motor_left_pct if prof.motor_left_pct is not None else 50,
+                            prof.motor_right_pct if prof.motor_right_pct is not None else 50,
+                            prof.shutdown_minutes,
+                        )
+                    if prof.remappings is not None and caps.changekey:
+                        await sess.write_remappings(prof.remappings)
+                    if prof.macros is not None and caps.macros:
+                        for slot, data in prof.macros.items():
+                            seq = str(data.get("sequence", "")).strip()
+                            if seq and seq.lower() != "empty":
+                                await sess.write_macro(
+                                    slot, seq, loop_ms=int(data.get("loop_ms", 0))
+                                )
+                    return await sess.read_snapshot()
+
+            snap = self._run_ble(_task(), timeout_s=45.0)
+            self._snapshot = snap
+            self._monitor.reset_stats()
+            return {"ok": True, "snapshot": _snapshot_to_dict(snap)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def import_profile_dialog(self) -> dict[str, Any]:
+        try:
+            if self._window is None:
+                return {"ok": False, "error": "Window not attached"}
+            import webview
+
+            selected = self._window.create_file_dialog(
+                webview.OPEN_DIALOG,
+                allow_multiple=False,
+                file_types=("JSON Profile (*.json)",),
+            )
+            if not selected:
+                return {"ok": True, "cancelled": True}
+            src = Path(selected[0])
+            prof = profiles.load_profile(src)
+            saved = profiles.save_profile(prof)
+            return {"ok": True, "profile": _profile_item_to_dict(saved, prof)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def export_profile_dialog(self, path: str) -> dict[str, Any]:
+        try:
+            if self._window is None:
+                return {"ok": False, "error": "Window not attached"}
+            import webview
+
+            prof = profiles.load_profile(Path(path))
+            selected = self._window.create_file_dialog(
+                webview.SAVE_DIALOG,
+                save_filename=f"{Path(path).stem}.json",
+                file_types=("JSON Profile (*.json)",),
+            )
+            if not selected:
+                return {"ok": True, "cancelled": True}
+            target = Path(selected if isinstance(selected, str) else selected[0])
+            profiles.export_profile_to_path(prof, target)
+            return {"ok": True, "exported_to": str(target)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def factory_reset_controller(self) -> dict[str, Any]:
+        try:
+            addr = self._require_address()
+            second_gen = (
+                self._snapshot.device_info.effective_generation >= 2
+                if self._snapshot is not None
+                else True
+            )
+
+            async def _task():
+                async with self._session(addr) as sess:
+                    await self._ensure_prewrite_backup(sess, addr)
+                    await sess.factory_reset(second_generation=second_gen)
+
+            self._run_ble(_task())
+            self._snapshot = None
+            return {"ok": True}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    # ------------------------------------------------------------------ #
+    # Clean Shutdown
+    # ------------------------------------------------------------------ #
+
+    def shutdown(self) -> None:
+        self._shutting_down = True
+        try:
+            self._monitor.stop()
+        except Exception:
+            pass
+        if self._active_session is not None and self._loop.is_running():
+            fut = asyncio.run_coroutine_threadsafe(self._active_session.close(), self._loop)
+            try:
+                fut.result(timeout=2.5)
+            except Exception:
+                pass
+        if self._bt_radio_future is not None and not self._bt_radio_future.done():
+            try:
+                self._bt_radio_future.cancel()
+            except Exception:
+                pass
+        if self._loop.is_running():
+            def _cancel_and_stop() -> None:
+                for task in asyncio.all_tasks(self._loop):
+                    if not task.done():
+                        task.cancel()
+                self._loop.stop()
+
+            self._loop.call_soon_threadsafe(_cancel_and_stop)
+        if self._thread.is_alive():
+            self._thread.join(timeout=2.0)
