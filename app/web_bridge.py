@@ -358,9 +358,11 @@ class KeyLinkerApi:
                 self._bt_radio_checked_at = time.monotonic()
                 self._bt_radio_checking = False
 
+        coro = _refresh()
         try:
-            self._bt_radio_future = asyncio.run_coroutine_threadsafe(_refresh(), self._loop)
+            self._bt_radio_future = asyncio.run_coroutine_threadsafe(coro, self._loop)
         except RuntimeError:
+            coro.close()
             self._bt_radio_checking = False
 
     def get_live_state(self) -> dict[str, Any]:
@@ -1011,12 +1013,31 @@ class KeyLinkerApi:
             except Exception:
                 pass
         if self._loop.is_running():
-            def _cancel_and_stop() -> None:
-                for task in asyncio.all_tasks(self._loop):
-                    if not task.done():
-                        task.cancel()
+            async def _drain_and_stop() -> None:
+                current = asyncio.current_task()
+                pending = [
+                    task
+                    for task in asyncio.all_tasks(self._loop)
+                    if task is not current and not task.done()
+                ]
+                for task in pending:
+                    task.cancel()
+                if pending:
+                    await asyncio.gather(*pending, return_exceptions=True)
                 self._loop.stop()
 
-            self._loop.call_soon_threadsafe(_cancel_and_stop)
+            try:
+                fut = asyncio.run_coroutine_threadsafe(_drain_and_stop(), self._loop)
+                fut.result(timeout=2.0)
+            except Exception:
+                try:
+                    self._loop.call_soon_threadsafe(self._loop.stop)
+                except RuntimeError:
+                    pass
         if self._thread.is_alive():
             self._thread.join(timeout=2.0)
+        if not self._loop.is_running() and not self._loop.is_closed():
+            try:
+                self._loop.close()
+            except Exception:
+                pass

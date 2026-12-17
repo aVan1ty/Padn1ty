@@ -27,7 +27,7 @@
     curvePresets: {},
     appInfo: {
       name: "Padn1ty",
-      version: "1.0.0",
+      version: "1.0.1",
       repo_url: "https://github.com/aVan1ty/Padn1ty",
       issues_url: "https://github.com/aVan1ty/Padn1ty/issues",
       releases_url: "https://github.com/aVan1ty/Padn1ty/releases",
@@ -210,7 +210,7 @@
     });
 
     const mount = $("view-mount");
-    mount.innerHTML = (window.STITCH_VIEWS && window.STITCH_VIEWS[route]) || "";
+    mount.innerHTML = (window.APP_VIEWS && window.APP_VIEWS[route]) || "";
     mount.scrollTop = 0;
 
     if (route === "tes-controller") mountMonitor();
@@ -435,7 +435,7 @@
         </svg>`;
     }
 
-    // Hide demo sliders in Stitch mockup so bars reflect real XInput
+    // Hide preview sliders so bars reflect live XInput
     ["lt-slider", "rt-slider"].forEach((id) => {
       const el = $(id);
       if (el) el.hidden = true;
@@ -770,12 +770,12 @@
             ? "Terhubung via USB / 2.4G"
             : "Terhubung";
         connBadge.className = "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-label text-label-md shrink-0";
-        connBadge.textContent = label;
-        connDesc.textContent = "Input controller sudah terbaca dan siap dikalibrasi.";
+        connBadge.textContent = tr(label);
+        connDesc.textContent = tr("Input controller sudah terbaca dan siap dikalibrasi.");
       } else {
         connBadge.className = "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md shrink-0";
-        connBadge.textContent = "Belum Terdeteksi";
-        connDesc.textContent = "Hubungkan controller ke PC via kabel USB, dongle 2.4G, atau Bluetooth.";
+        connBadge.textContent = tr("Belum Terdeteksi");
+        connDesc.textContent = tr("Hubungkan controller ke PC via kabel USB, dongle 2.4G, atau Bluetooth.");
       }
     }
 
@@ -785,20 +785,20 @@
       const bt = state.live.bt_radio || "unknown";
       if (bt === "on") {
         btBadge.className = "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-label text-label-md shrink-0";
-        btBadge.textContent = "Aktif";
-        btDesc.textContent = "Bluetooth PC aktif. Hasil kalibrasi siap disimpan ke memori controller di langkah akhir.";
+        btBadge.textContent = tr("Aktif");
+        btDesc.textContent = tr("Bluetooth PC aktif. Hasil kalibrasi siap disimpan ke memori controller di langkah akhir.");
       } else if (bt === "off") {
         btBadge.className = "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-amber-warning/15 text-amber-warning border border-amber-warning/30 font-label text-label-md shrink-0";
-        btBadge.textContent = "Mati";
-        btDesc.textContent = "Bluetooth PC sedang mati. Nyalakan Bluetooth di Windows agar hasil kalibrasi bisa disimpan ke controller.";
+        btBadge.textContent = tr("Mati");
+        btDesc.textContent = tr("Bluetooth PC sedang mati. Nyalakan Bluetooth di Windows agar hasil kalibrasi bisa disimpan ke controller.");
       } else if (bt === "unsupported") {
         btBadge.className = "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-md shrink-0";
-        btBadge.textContent = "Tidak Didukung";
-        btDesc.textContent = "Adapter Bluetooth tidak ditemukan di PC ini. Pengukuran tetap bisa dilakukan, tapi belum bisa disimpan ke controller.";
+        btBadge.textContent = tr("Tidak Didukung");
+        btDesc.textContent = tr("Adapter Bluetooth tidak ditemukan di PC ini. Pengukuran tetap bisa dilakukan, tapi belum bisa disimpan ke controller.");
       } else {
         btBadge.className = "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md shrink-0";
-        btBadge.textContent = "Mengecek...";
-        btDesc.textContent = "Mengecek status Bluetooth PC untuk menyimpan hasil kalibrasi...";
+        btBadge.textContent = tr("Mengecek...");
+        btDesc.textContent = tr("Mengecek status Bluetooth PC untuk menyimpan hasil kalibrasi...");
       }
     }
   }
@@ -1139,7 +1139,7 @@
     if (c.step === "prep") {
       updateWizardPrepStatus("wizard-prep");
       if ($("progress-counter-text")) {
-        $("progress-counter-text").textContent = state.live.connected ? "Controller Siap" : "Menunggu Controller";
+        $("progress-counter-text").textContent = tr(state.live.connected ? "Controller Siap" : "Menunggu Controller");
       }
       return;
     }
@@ -1512,7 +1512,7 @@
     if (c.step === "prep") {
       updateWizardPrepStatus("wizard-trig-prep");
       if ($("progress-counter-text")) {
-        $("progress-counter-text").textContent = state.live.connected ? "Controller Siap" : "Menunggu Controller";
+        $("progress-counter-text").textContent = tr(state.live.connected ? "Controller Siap" : "Menunggu Controller");
       }
       return;
     }
@@ -1904,7 +1904,7 @@
     if (flags[1]) { flags[1].checked = Boolean(ch.invert_y); flags[1].disabled = !isStick; }
     if (flags[2]) { flags[2].checked = Boolean(ch.swap); flags[2].disabled = !isStick; }
 
-    // Update Stitch SVG curve (viewBox 0 0 360 280, plot area x: 36..340, y: 248..20)
+    // Update SVG curve (viewBox 0 0 360 280, plot area x: 36..340, y: 248..20)
     const toSvgX = (v) => 36 + (v / 255) * 304;
     const toSvgY = (v) => 248 - (v / 255) * 228;
     const p1x = toSvgX(ch.point1[0]), p1y = toSvgY(ch.point1[1]);
@@ -2317,7 +2317,7 @@
       };
     }
 
-    // Replace placeholder Stitch macro card with live functional Macro Editor
+    // Replace template macro card with live functional Macro Editor
     const macroPanel = $("panel-makro");
     if (macroPanel) {
       macroPanel.innerHTML = `
@@ -2429,11 +2429,11 @@
 
   function renderProfilesLists() {
     const pList = $("profiles-list");
-    if ($("profile-count-badge")) $("profile-count-badge").textContent = `${state.profiles.length} profil`;
+    if ($("profile-count-badge")) $("profile-count-badge").textContent = tr(`${state.profiles.length} profil`);
     if (pList) {
       pList.innerHTML = "";
       if (!state.profiles.length) {
-        pList.innerHTML = `<div class="p-gutter-md rounded bg-light-surface-container-high dark:bg-dark-surface-container-high font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Belum ada profil tersimpan.</div>`;
+        pList.innerHTML = `<div class="p-gutter-md rounded bg-light-surface-container-high dark:bg-dark-surface-container-high font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${tr("Belum ada profil tersimpan.")}</div>`;
       } else {
         state.profiles.forEach((p) => {
           const row = document.createElement("div");
@@ -2444,9 +2444,9 @@
               <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${p.description || p.filename}</span>
             </div>
             <div class="flex items-center gap-gutter-xs">
-              <button type="button" data-prof-apply="${p.path}" class="px-3 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">Terapkan</button>
-              <button type="button" data-prof-export="${p.path}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md">Ekspor</button>
-              <button type="button" data-prof-del="${p.path}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md text-light-error dark:text-dark-error">Hapus</button>
+              <button type="button" data-prof-apply="${p.path}" class="px-3 h-8 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">${tr("Terapkan")}</button>
+              <button type="button" data-prof-export="${p.path}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md">${tr("Ekspor")}</button>
+              <button type="button" data-prof-del="${p.path}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md text-light-error dark:text-dark-error">${tr("Hapus")}</button>
             </div>`;
           pList.appendChild(row);
         });
@@ -2460,14 +2460,14 @@
       if (listContainer) {
         listContainer.innerHTML = "";
         if (!state.backups.length) {
-          listContainer.innerHTML = `<div class="p-gutter-md rounded bg-light-surface-container-high dark:bg-dark-surface-container-high font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Cadangan otomatis dibuat sebelum perubahan pertama ditulis ke controller.</div>`;
+          listContainer.innerHTML = `<div class="p-gutter-md rounded bg-light-surface-container-high dark:bg-dark-surface-container-high font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${tr("Cadangan otomatis dibuat sebelum perubahan pertama ditulis ke controller.")}</div>`;
         } else {
           state.backups.slice(0, 6).forEach((b) => {
             const row = document.createElement("div");
             row.className = "p-gutter-md rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline flex items-center justify-between gap-gutter-md";
             row.innerHTML = `
               <span class="font-mono text-mono-sm">${b.filename}</span>
-              <button type="button" data-prof-apply="${b.path}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md hover:border-signal-teal">Pulihkan</button>`;
+              <button type="button" data-prof-apply="${b.path}" class="px-3 h-8 rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline font-label text-label-md hover:border-signal-teal">${tr("Pulihkan")}</button>`;
             listContainer.appendChild(row);
           });
         }
@@ -2524,7 +2524,7 @@
     }
     const deviceCard = scanBtn && (scanBtn.closest("section") || scanBtn.closest("article"));
     if (deviceCard) {
-      // Replace Stitch hardcoded sample devices with real state
+      // Populate device list with live state
       const listWrap = deviceCard.querySelector(".flex.flex-col.gap-gutter-sm");
       if (listWrap) {
         listWrap.id = "kl-devices-list";
@@ -2542,7 +2542,7 @@
         }
       }
 
-      // Replace Stitch hardcoded sample Hardware Info (KL-Pro Hall V2, v2.4.8) with real state
+      // Populate hardware info with live state
       const hwVals = deviceCard.querySelectorAll(".grid.grid-cols-3 .font-mono");
       if (hwVals.length >= 3) {
         hwVals[0].textContent = state.snapshot ? (state.snapshot.product_name || state.snapshot.device_name || "-") : "-";

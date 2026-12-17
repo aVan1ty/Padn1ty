@@ -346,7 +346,6 @@
     "Butuh tarikan lebih dalam agar tidak mudah terpencet.": "Requires deeper pull to avoid accidental presses.",
     "Preset Kekuatan Getaran": "Vibration Strength Presets",
     "Pilih tingkat getaran motor kiri dan kanan dengan satu klik.": "Choose left and right motor vibration strength in one click.",
-    "Mati": "Off",
     "Tanpa getaran, baterai paling awet.": "No vibration, maximum battery life.",
     "Lembut": "Soft",
     "Getaran ringan dan nyaman.": "Light and comfortable vibration.",
@@ -395,6 +394,15 @@
     "Unduh Versi Baru": "Download Update",
     "Memeriksa pembaruan di GitHub...": "Checking GitHub for updates...",
     "Tidak dapat menghubungi GitHub. Periksa koneksi internet Anda.": "Could not reach GitHub. Please check your internet connection.",
+    "Cadangan otomatis dibuat sebelum perubahan pertama ditulis ke controller.": "Automatic backups are created before the first change is written to the controller.",
+    "Rekomendasi Stik Kiri": "Left Stick Recommendation",
+    "Rekomendasi Stik Kanan": "Right Stick Recommendation",
+    "Rekomendasi Trigger Kiri (LT)": "Left Trigger (LT) Recommendation",
+    "Rekomendasi Trigger Kanan (RT)": "Right Trigger (RT) Recommendation",
+    "Siap Diterapkan": "Ready to Apply",
+    "Batas Awal (Deadzone)": "Start Limit (Deadzone)",
+    "Batas Penuh": "Full Limit",
+    "Ulangi Langkah": "Repeat Step",
   };
 
   function translateDynamic(str, lang) {
@@ -406,7 +414,7 @@
     if ((m = str.match(/^Tarikan (\d+) \/ 3$/))) return `Pull ${m[1]} / 3`;
     if ((m = str.match(/^([\d.]+) dtk$/))) return `${m[1]} s`;
     if ((m = str.match(/^(\d+) menit$/))) return `${m[1]} min`;
-    if ((m = str.match(/^(\d+) Profil$/))) return `${m[1]} Profiles`;
+    if ((m = str.match(/^(\d+)\s+profil$/i))) return `${m[1]} ${m[1] === "1" ? "Profile" : "Profiles"}`;
     if ((m = str.match(/^LANGKAH (\d+) DARI (\d+)$/))) return `STEP ${m[1]} OF ${m[2]}`;
     if (str === "LANGKAH 3 & 4 DARI 5") return "STEPS 3 & 4 OF 5";
     if ((m = str.match(/^([A-Z0-9]+) \(Bawaan\)$/))) return `${m[1]} (Default)`;

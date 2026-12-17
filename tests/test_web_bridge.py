@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from app import __version__
 from app.core import profiles, protocol as p, settings as cfg
 from app.core.ble_service import ControllerSnapshot
 from app.web_bridge import KeyLinkerApi, _snapshot_to_dict
@@ -37,6 +38,7 @@ def test_web_assets_exist_without_em_dash():
     assert (vendor_dir / "fonts.css").stat().st_size > 0
     assert list((vendor_dir / "fonts").glob("*.woff2"))
     views_text = (web_dir / "views.js").read_text(encoding="utf-8")
+    assert "window.APP_VIEWS" in views_text
     for route in (
         "tes-controller",
         "kalibrasi-stik",
@@ -47,7 +49,7 @@ def test_web_assets_exist_without_em_dash():
         "profil",
         "setelan",
     ):
-        assert f'"{route}"' in views_text, f"Missing Stitch view for {route}"
+        assert f'"{route}"' in views_text, f"Missing route view for {route}"
 
 
 def test_api_init_and_live_state(tmp_path, monkeypatch):
@@ -62,7 +64,7 @@ def test_api_init_and_live_state(tmp_path, monkeypatch):
         assert len(init["key_options"]) > 10
         assert "default" in init["curve_presets"]
         assert init["app_info"]["name"] == "Padn1ty"
-        assert init["app_info"]["version"] == "1.0.0"
+        assert init["app_info"]["version"] == __version__
         assert init["app_info"]["repo_url"] == "https://github.com/aVan1ty/Padn1ty"
 
         assert KeyLinkerApi._parse_semver("v1.0.1") > KeyLinkerApi._parse_semver("1.0.0")

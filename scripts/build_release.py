@@ -53,7 +53,7 @@ def main() -> int:
         shutil.rmtree(nuitka_out)
 
     icon_ico = ROOT / "app" / "assets" / "icon.ico"
-    license_src = ROOT / "LICENSE" if (ROOT / "LICENSE").is_file() else ROOT / "release-repo" / "LICENSE"
+    license_src = ROOT / "LICENSE"
 
     nuitka_cmd = [
         sys.executable,
