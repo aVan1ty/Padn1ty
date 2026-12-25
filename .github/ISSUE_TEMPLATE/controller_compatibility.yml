@@ -1,5 +1,5 @@
 name: Controller Compatibility Report
-description: Share whether your ZhiXu / KeyLinker gamepad works with Padn1ty
+description: Share whether your ZhiXu / KeyLinker or DualShock 4 controller works with Padn1ty
 title: "[Compatibility]: "
 labels: ["compatibility"]
 body:
@@ -7,7 +7,7 @@ body:
     id: model
     attributes:
       label: Gamepad Brand & Model
-      placeholder: "e.g., Gamen Ziro GW1135"
+      placeholder: "e.g., Gamen Ziro GW1135 or Sony DualShock 4"
     validations:
       required: true
   - type: dropdown

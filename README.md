@@ -2,7 +2,7 @@
 
 **Precision Windows Desktop Calibration & Configuration Utility for ZhiXu / KeyLinker & Sony DualShock 4 Controllers**
 
-[Quick Start](#quick-start--installation-windows-1011-64-bit) | [Screenshots](#screenshots) | [Compatible Gamepads](#compatible-hardware) | [Build from Source](#run-or-build-from-source) | [Bahasa Indonesia](#bahasa-indonesia) | [Download Latest Release](https://github.com/aVan1ty/Padn1ty/releases/latest) | [Report a Bug](https://github.com/aVan1ty/Padn1ty/issues/new?template=bug_report.yml)
+[Quick Start](#quick-start--installation-windows-1011-64-bit) | [What's New](#whats-new-in-v110) | [Screenshots](#screenshots) | [Compatible Gamepads](#compatible-hardware) | [Build from Source](#run-or-build-from-source) | [Bahasa Indonesia](#bahasa-indonesia) | [Download Latest Release](https://github.com/aVan1ty/Padn1ty/releases/latest) | [Report a Bug](https://github.com/aVan1ty/Padn1ty/issues/new?template=bug_report.yml)
 
 ---
 
@@ -20,14 +20,30 @@
 - **SHA-256 (ZIP, v1.1.0):** `12D7CC56694AC09E90B96C1EE6B9C66136EC6E0862404151BEB265856D0F68ED`
 - **SHA-256 (EXE, v1.1.0):** `6D277AAF1294666473FB3C9754F6589660848F63F9197530E6A167E3579ADA41`
 
+## What's New in v1.1.0
+
+- **Startup Controller Selector & Real-Time Auto-Detect:** Automatically detects connected **KeyLinker / XInput** and **Sony DualShock 4** controllers on launch without manual refresh.
+- **Full Sony DualShock 4 Support (USB & Bluetooth):**
+  - **Virtual Xbox 360 Bridge (ViGEmBus):** Play non-Steam games seamlessly with live visualizer toggle (`Xbox Output | Physical DS4 | Both`).
+  - **Guided Calibration:** 5-turn Stick and 3-pull Trigger calibration applied directly to the Virtual Xbox 360 output.
+  - **Touchpad as Laptop Mouse & 6-Axis Gyroscope:** 1-finger cursor and tap-to-click, 2-finger scroll and right-click, plus Gyroscope Mouse Aim / Right Stick with 2-second drift calibration.
+  - **RGB Lightbar & Rumble:** Static color, battery-level mode, low-battery flash, automatic sleep/wake lightbar color resync, quick `1s` / continuous rumble buttons in Test view, and game rumble passthrough.
+  - **Controller Shortcuts & Built-in Guide:** `Touchpad + PS` (toggle Touchpad Mouse), `L1 / R1 + PS` (switch DS4 profile), `Options + PS` (toggle Gyroscope), dedicated DS4 Guide tab, and Beta Auto-Switch Profile per game.
+- **UI & Feature Parity:**
+  - Unified `Simple | Advance` toggle across DS4 *Sticks & Triggers*, *Lightbar & Rumble*, and *Buttons & Macros* (matching KeyLinker).
+  - Auto-swap button remapping on conflict, live I/O output monitor, 4-slot software macros, and granular **Reset Mapping**, **Clear Macros**, and **Reset All Defaults** actions.
+  - Symmetrical DS4 Device card in Settings, dynamic DS4 wording in Profiles, DPI-aware centered startup window, and updated ID/EN translations (`721` keys).
+- **System Tray & Single-Instance:** Minimize-to-System-Tray dialog on close (keeping the Virtual Xbox 360 bridge active in the background) and single-instance foreground restore when re-launched via Start Menu or shortcut.
+
 ## Why Padn1ty?
 
-Many budget and mid-range gamepads powered by **ZhiXu / KeyLinker** chips ship with **inaccurate analog stick circularity (often below 99%, asymmetric directional reach, or uneven diagonal range)** and **uncalibrated LT/RT triggers**, while the official mobile companion app is clunky for fine precision tuning.
+Many budget and mid-range gamepads powered by **ZhiXu / KeyLinker** chips ship with **inaccurate analog stick circularity (often below 99%, asymmetric directional reach, or uneven diagonal range)** and **uncalibrated LT/RT triggers**, while **Sony DualShock 4** users on Windows often need extra tools for non-Steam XInput support, touchpad mouse control, gyroscope calibration, and custom lightbar tuning.
 
-**Padn1ty** is an independent Windows desktop tool built to fix that:
+**Padn1ty** brings both together in one lightweight, offline Windows desktop tool:
 - **Stick Accuracy (99-100% Circularity):** Guided 5-turn stick auto-calibration computes balanced inner deadzones, outer reach scaling, and response curves so your sticks reach full 99-100% circularity without clipping.
 - **Smart Optimal Outer Lock:** Recalibrating an already-tuned 99-100% controller automatically preserves optimal outer boundaries instead of degrading them.
-- **Dedicated Trigger Calibration (LT/RT):** Separate guided 3-pull calibration for Left & Right analog triggers.
+- **Dedicated Trigger Calibration (LT/RT & L2/R2):** Separate guided 3-pull calibration for Left & Right analog triggers.
+- **All-in-One DualShock 4 Suite:** Built-in Virtual Xbox 360 bridge (ViGEmBus), laptop-style Touchpad Mouse, Gyroscope aim, RGB Lightbar, auto-swap remapping, macros, and controller shortcuts.
 
 ## Screenshots
 
@@ -160,13 +176,19 @@ Build standalone portable `.zip` (requires Nuitka & Node.js for `esbuild`):
    - **ZhiXu / KeyLinker:** via **Kabel USB-C atau Dongle 2.4GHz** untuk mengetes input, dan pastikan **Bluetooth PC menyala** agar Padn1ty dapat membaca & menulis konfigurasi ke chip controller.
    - **Sony DualShock 4:** via **Kabel USB atau Bluetooth Windows**. Untuk game non-Steam yang membutuhkan XInput, pasang driver opsional [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) lalu aktifkan **Virtual Xbox 360** di Padn1ty.
 
-### Fitur Utama di v1.1.0
+### Apa yang Baru di v1.1.0
 - **Auto-Detect Controller di Layar Awal:** otomatis mendeteksi controller **KeyLinker / XInput** maupun **DualShock 4** yang terhubung secara real-time tanpa refresh manual.
-- **Dukungan Penuh DualShock 4:** Virtual Xbox 360 Bridge (toggle visualisasi `Output Xbox | Fisik DS4 | Keduanya`), kalibrasi stik & trigger terpandu, mode `Sederhana | Lanjutan` di semua tab konfigurasi, Touchpad sebagai mouse laptop, Gyroscope + kalibrasi 2 detik, RGB Lightbar (dengan auto-resync setelah sleep/wake), rumble passthrough, shortcut `<Tombol> + PS`, tab Panduan DS4, dan Auto-Switch Profil (Beta).
-- **Remap & Makro Lebih Rapi:** auto-swap otomatis saat tombol remap bentrok, monitor output langsung, 4 slot makro software, serta tombol `Hapus Mapping`, `Hapus Makro`, dan `Reset Semua Default`.
-- **System Tray & Single-Instance:** pilihan **Perkecil ke System Tray** saat menutup aplikasi, dan membuka ulang lewat shortcut akan langsung memunculkan jendela yang sama.
-- **Kalibrasi Presisi KeyLinker:** circularity stik 99-100%, Smart Optimal Outer Lock, kalibrasi trigger LT/RT, indikator baterai, profil JSON & cadangan otomatis.
-- **100% offline** dengan pilihan tema **Gelap / Terang** dan bahasa **Indonesia / English**.
+- **Dukungan Penuh Sony DualShock 4 (USB & Bluetooth):**
+  - **Virtual Xbox 360 Bridge (ViGEmBus):** main game non-Steam otomatis terbaca sebagai XInput, lengkap dengan toggle visualisasi `Output Xbox | Fisik DS4 | Keduanya`.
+  - **Kalibrasi Terpandu:** kalibrasi stik (5x putar) & trigger L2/R2 (3x tarik) yang langsung diterapkan ke output Virtual Xbox 360.
+  - **Touchpad Mouse Laptop & Gyroscope 6-Axis:** geser kursor 1 jari, ketuk klik kiri, scroll & klik kanan 2 jari, plus Gyroscope (Mouse Aim / Stik Kanan) dengan kalibrasi drift 2 detik.
+  - **RGB Lightbar & Getaran:** warna statis, mode level baterai, kedip baterai lemah, auto-resync warna setelah sleep/wake, tombol cepat **Getar 1 dtk & Getar Terus** di `Tes Controller`, dan rumble passthrough dari game.
+  - **Shortcut `<Tombol> + PS` & Tab Panduan DS4:** `Touchpad + PS` (toggle Touchpad Mouse), `L1 / R1 + PS` (ganti profil DS4), `Options + PS` (toggle Gyroscope), serta Auto-Switch Profil per game (Beta).
+- **Setara UI & Fitur (KeyLinker vs DualShock 4):**
+  - Toggle **`Sederhana | Lanjutan`** seragam di seluruh tab konfigurasi (`Stik & Trigger`, `Lightbar & Getaran`, dan `Tombol & Makro`).
+  - Auto-swap otomatis saat tombol remap bentrok, monitor output langsung, 4 slot makro software, tombol `Hapus Mapping`, `Hapus Makro`, dan `Reset Semua Default`.
+  - Kartu **Perangkat DualShock 4** simetris di `Setelan`, teks dinamis di `Profil`, ukuran jendela awal rapi di tengah layar (DPI-aware), dan terjemahan ID/EN lengkap (`721` key).
+- **System Tray & Single-Instance:** pilihan **Perkecil ke System Tray** saat menutup aplikasi (Virtual Xbox 360 tetap aktif di background), dan membuka ulang lewat shortcut akan langsung memunculkan jendela yang sama.
 
 ### Daftar Controller yang Kompatibel
 - **Teruji Langsung di Hardware:** **Gamen Ziro (GW1135, firmware v1.33)** dan **Sony DualShock 4 (USB & Bluetooth, VID_054C&PID_05C4)**.
