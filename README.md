@@ -108,10 +108,14 @@ Many budget and mid-range gamepads powered by **ZhiXu / KeyLinker** chips ship w
 
 ### DualShock 4 Compatibility (Original & OEM/ODM)
 Padn1ty matches DualShock 4 controllers using standard Sony HID IDs (`VID 054C`, `PID 05C4`, `09CC`, `0BA0`):
-- **Original Sony DualShock 4 v1 (`CUH-ZCT1`, `054C:05C4`):** Verified directly on hardware (USB & Bluetooth).
-- **Original Sony DualShock 4 v2 (`CUH-ZCT2`, `054C:09CC`) & Sony DS4 USB Wireless Adapter (`054C:0BA0`):** Supported via standard DS4 HID protocol (not yet verified directly on v2/adapter hardware).
-- **Third-Party / OEM / ODM DualShock 4 Controllers:** Compatible **only if** the controller identifies to Windows with Sony's standard DS4 HID IDs (`VID 054C`, `PID 05C4` or `09CC`) and sends standard DS4 HID input/output reports. Feature reliability (touchpad, gyroscope, lightbar, battery %) depends on the clone's firmware.
-- **Not Supported:** Sony DualSense (PS5, `054C:0CE6`), DualSense Edge (`054C:0DF2`), DualShock 3, and third-party PS4 controllers using custom non-Sony VID/PIDs (e.g., Hori, Nacon, Razer, Scuf).
+
+| Category / Type | Model / HID ID | Status & Notes |
+| :--- | :--- | :--- |
+| **Original Sony (v1)** | DualShock 4 `CUH-ZCT1` (`054C:05C4`) | **Verified directly on hardware** (USB & Bluetooth) |
+| **Original Sony (v2)** | DualShock 4 v2 `CUH-ZCT2` (`054C:09CC`) | **Protocol supported** (standard DS4 HID, not yet verified on hardware) |
+| **Official Adapter** | Sony DS4 USB Wireless Adapter (`054C:0BA0`) | **Protocol supported** (standard DS4 HID, not yet verified on hardware) |
+| **OEM / ODM / Third-Party** | DS4 clones reporting `054C:05C4` or `054C:09CC` | **Conditionally compatible** if using standard DS4 HID reports (touchpad, gyro, lightbar, and battery accuracy depend on clone firmware) |
+| **Not Supported** | DualSense (`054C:0CE6`), DualSense Edge (`054C:0DF2`), DualShock 3, non-Sony VID/PID PS4 controllers (e.g., Hori, Nacon, Razer, Scuf) | Not currently supported |
 
 ### Possibly Compatible ZhiXu / KeyLinker & KeyLinker 2.0 Gamepads (BLE Protocol, Not Yet Verified)
 Padn1ty communicates over the standard **ZhiXu / KeyLinker BLE GATT protocol**. The models below are expected to be compatible based on that protocol, but they have **not** been verified on hardware yet; writing settings to an unverified model/firmware is at your own risk:
@@ -200,10 +204,14 @@ Build standalone portable `.zip` (requires Nuitka & Node.js for `esbuild`):
 ### Daftar Controller yang Kompatibel
 - **Teruji Langsung di Hardware:** **Gamen Ziro (GW1135, firmware v1.33)** dan **Sony DualShock 4 v1 (`CUH-ZCT1`, `054C:05C4`)** via USB & Bluetooth.
 - **DualShock 4 Original & OEM/ODM (`VID 054C`):**
-  - **Teruji Langsung:** DualShock 4 v1 (`CUH-ZCT1`, `054C:05C4`) via USB & Bluetooth.
-  - **Didukung Protokol (Belum Diuji Langsung):** DualShock 4 v2 (`CUH-ZCT2`, `054C:09CC`) dan Sony DS4 USB Wireless Adapter (`054C:0BA0`).
-  - **DS4 OEM / ODM / Pihak Ketiga:** kompatibel **hanya jika** terdeteksi di Windows sebagai HID DS4 standar (`VID 054C`, `PID 05C4` atau `09CC`) dengan format report DS4 standar. Akurasi fitur seperti touchpad, gyroscope, lightbar, dan persentase baterai bergantung pada firmware masing-masing controller.
-  - **Belum Didukung:** DualSense PS5 (`054C:0CE6`), DualSense Edge (`054C:0DF2`), DualShock 3, serta controller PS4 pihak ketiga yang memakai VID/PID non-Sony (mis. Hori, Nacon, Razer, Scuf).
+
+| Kategori | Model / ID HID | Status & Catatan |
+| :--- | :--- | :--- |
+| **Original Sony (v1)** | DualShock 4 `CUH-ZCT1` (`054C:05C4`) | **Teruji langsung di hardware** (USB & Bluetooth) |
+| **Original Sony (v2)** | DualShock 4 v2 `CUH-ZCT2` (`054C:09CC`) | **Didukung protokol** (HID DS4 standar, belum diuji langsung di hardware) |
+| **Adapter Resmi** | Sony DS4 USB Wireless Adapter (`054C:0BA0`) | **Didukung protokol** (HID DS4 standar, belum diuji langsung di hardware) |
+| **OEM / ODM / Pihak Ketiga** | Clone DS4 yang terbaca `054C:05C4` atau `054C:09CC` | **Kompatibel bersyarat** jika memakai format report DS4 standar (akurasi touchpad, gyro, lightbar, dan baterai bergantung firmware) |
+| **Belum Didukung** | DualSense PS5 (`054C:0CE6`), DualSense Edge (`054C:0DF2`), DualShock 3, controller PS4 VID/PID non-Sony (mis. Hori, Nacon, Razer, Scuf) | Belum didukung saat ini |
 - **Didukung (Protokol BLE ZhiXu / KeyLinker & KeyLinker 2.0):**
   - **Fantech:** Zenith Pro (WGP18), EOS Pro II S (WGP15V2S), Nova (WGP14 Gen 1)
   - **Machenike:** G1, G1 Pro, G3 V2 / Pro, G5 Pro Max / Max SE, G5 Pro V2, G6 Pro
