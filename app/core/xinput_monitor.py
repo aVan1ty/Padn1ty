@@ -66,6 +66,17 @@ class _XINPUT_BATTERY_INFORMATION(ctypes.Structure):
 BATTERY_DEVTYPE_GAMEPAD = 0x00
 BATTERY_TYPE_DISCONNECTED = 0x00
 BATTERY_TYPE_WIRED = 0x01
+BATTERY_LEVEL_EMPTY = 0x00
+BATTERY_LEVEL_LOW = 0x01
+BATTERY_LEVEL_MEDIUM = 0x02
+BATTERY_LEVEL_FULL = 0x03
+
+_XINPUT_BATTERY_LEVEL_MAP: dict[int, tuple[str, int]] = {
+    BATTERY_LEVEL_EMPTY: ("empty", 10),
+    BATTERY_LEVEL_LOW: ("low", 25),
+    BATTERY_LEVEL_MEDIUM: ("medium", 65),
+    BATTERY_LEVEL_FULL: ("full", 100),
+}
 
 
 def _load_xinput_dll():
@@ -113,6 +124,8 @@ class XInputStateSnapshot:
     buttons: int = 0
     timestamp: float = 0.0
     transport: str = "none"  # "none" | "usb_dongle" | "bluetooth" | "connected"
+    battery_level: str = "unknown"  # "unknown" | "wired" | "empty" | "low" | "medium" | "full"
+    battery_pct: int = -1
 
     def pressed_names(self) -> list[str]:
         return [name for name, mask in XINPUT_BUTTONS if self.buttons & mask]
@@ -212,6 +225,8 @@ class XInputMonitor:
         self._recording = False
         self._recorded: list[tuple[float, float, float, float]] = []
         self._last_transport = "none"
+        self._last_battery_level = "unknown"
+        self._last_battery_pct = -1
         self._last_transport_check = 0.0
         self._rumble_seq: int = 0
 
@@ -323,13 +338,15 @@ class XInputMonitor:
         threading.Thread(target=_stop_later, daemon=True).start()
         return True
 
-    def _detect_transport(self, slot: int, now: float) -> str:
+    def _detect_transport(self, slot: int, now: float) -> tuple[str, str, int]:
         if self._last_transport != "none" and (now - self._last_transport_check) < 1.0:
-            return self._last_transport
+            return self._last_transport, self._last_battery_level, self._last_battery_pct
         self._last_transport_check = now
         if self._dll is None or not hasattr(self._dll, "XInputGetBatteryInformation"):
             self._last_transport = "connected"
-            return self._last_transport
+            self._last_battery_level = "unknown"
+            self._last_battery_pct = -1
+            return self._last_transport, self._last_battery_level, self._last_battery_pct
         batt = _XINPUT_BATTERY_INFORMATION()
         try:
             res = self._dll.XInputGetBatteryInformation(
@@ -338,15 +355,26 @@ class XInputMonitor:
             if res == ERROR_SUCCESS:
                 if batt.BatteryType == BATTERY_TYPE_WIRED:
                     self._last_transport = "usb_dongle"
+                    self._last_battery_level = "wired"
+                    self._last_battery_pct = -1
                 elif batt.BatteryType in (0x02, 0x03, 0xFF):
                     self._last_transport = "bluetooth"
+                    lvl, pct = _XINPUT_BATTERY_LEVEL_MAP.get(batt.BatteryLevel, ("unknown", -1))
+                    self._last_battery_level = lvl
+                    self._last_battery_pct = pct
                 else:
                     self._last_transport = "connected"
+                    self._last_battery_level = "unknown"
+                    self._last_battery_pct = -1
             else:
                 self._last_transport = "connected"
+                self._last_battery_level = "unknown"
+                self._last_battery_pct = -1
         except Exception:
             self._last_transport = "connected"
-        return self._last_transport
+            self._last_battery_level = "unknown"
+            self._last_battery_pct = -1
+        return self._last_transport, self._last_battery_level, self._last_battery_pct
 
     def _run(self) -> None:
         state = _XINPUT_STATE()
@@ -366,7 +394,7 @@ class XInputMonitor:
                 ly = _norm_axis(gp.sThumbLY)
                 rx = _norm_axis(gp.sThumbRX)
                 ry = _norm_axis(gp.sThumbRY)
-                transport = self._detect_transport(slot, now)
+                transport, batt_level, batt_pct = self._detect_transport(slot, now)
                 snap = XInputStateSnapshot(
                     connected=True,
                     slot=slot,
@@ -380,6 +408,8 @@ class XInputMonitor:
                     buttons=int(gp.wButtons),
                     timestamp=now,
                     transport=transport,
+                    battery_level=batt_level,
+                    battery_pct=batt_pct,
                 )
                 with self._lock:
                     self._latest = snap
@@ -389,9 +419,16 @@ class XInputMonitor:
                         self._recorded.append((lx, ly, rx, ry))
             else:
                 self._last_transport = "none"
+                self._last_battery_level = "unknown"
+                self._last_battery_pct = -1
                 with self._lock:
                     self._latest = XInputStateSnapshot(
-                        connected=False, slot=slot, timestamp=now, transport="none"
+                        connected=False,
+                        slot=slot,
+                        timestamp=now,
+                        transport="none",
+                        battery_level="unknown",
+                        battery_pct=-1,
                     )
 
             next_tick += self._interval

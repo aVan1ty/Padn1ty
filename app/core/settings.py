@@ -51,6 +51,8 @@ class AppSettings:
     last_ble_address: str = ""
     last_ble_name: str = ""
     xinput_slot: int = 0
+    last_controller_type: str = ""
+    minimize_to_tray: bool = True
 
     @classmethod
     def load(cls, path: Path | None = None) -> "AppSettings":
@@ -76,6 +78,11 @@ class AppSettings:
             slot = int(raw.get("xinput_slot", 0))
             if not 0 <= slot <= 3:
                 slot = 0
+            last_controller_type = str(raw.get("last_controller_type", ""))
+            if last_controller_type not in ("", "keylinker", "ds4"):
+                last_controller_type = ""
+            raw_tray = raw.get("minimize_to_tray", True)
+            minimize_to_tray = raw_tray if isinstance(raw_tray, bool) else True
             return cls(
                 theme=theme,
                 language=language,
@@ -84,9 +91,38 @@ class AppSettings:
                 last_ble_address=str(raw.get("last_ble_address", "")),
                 last_ble_name=str(raw.get("last_ble_name", "")),
                 xinput_slot=slot,
+                last_controller_type=last_controller_type,
+                minimize_to_tray=minimize_to_tray,
             )
         except Exception:
             return cls()
+
+    def update(self, patch: dict[str, object]) -> None:
+        if not isinstance(patch, dict):
+            return
+        if patch.get("theme") in ("dark", "light"):
+            self.theme = str(patch["theme"])
+        if patch.get("language") in ("id", "en"):
+            self.language = str(patch["language"])
+        if str(patch.get("refresh_mode", "")) in ("auto", "60", "120"):
+            self.refresh_mode = str(patch["refresh_mode"])
+        if patch.get("config_mode") in ("simple", "advance"):
+            self.config_mode = str(patch["config_mode"])
+        if "last_ble_address" in patch:
+            self.last_ble_address = str(patch["last_ble_address"]).upper()
+        if "last_ble_name" in patch:
+            self.last_ble_name = str(patch["last_ble_name"])
+        if "xinput_slot" in patch:
+            try:
+                slot = int(patch["xinput_slot"])  # type: ignore[arg-type]
+                if 0 <= slot <= 3:
+                    self.xinput_slot = slot
+            except (TypeError, ValueError):
+                pass
+        if patch.get("last_controller_type") in ("", "keylinker", "ds4"):
+            self.last_controller_type = str(patch["last_controller_type"])
+        if "minimize_to_tray" in patch:
+            self.minimize_to_tray = bool(patch["minimize_to_tray"])
 
     def save(self, path: Path | None = None) -> None:
         target = path or SETTINGS_FILE

@@ -17,7 +17,9 @@ import urllib.parse
 import urllib.request
 import webbrowser
 from contextlib import asynccontextmanager
+from dataclasses import asdict
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 from bleak import BleakScanner
@@ -31,6 +33,20 @@ from .core.ble_service import (
     FoundDevice,
     _BleSession,
     is_keylinker_device,
+)
+from .core.ds4_service import (
+    DS4_PROFILES_DIR,
+    DS4Service,
+    compute_calibrated_sticks_triggers,
+    compute_ds4_stick_calibration,
+    compute_ds4_trigger_calibration,
+    enumerate_ds4_devices,
+    export_ds4_profile_to_path,
+    list_ds4_profiles as _list_ds4_profiles,
+    list_running_app_exes,
+    load_ds4_profile as _load_ds4_profile,
+    parse_ds4_macro_sequence,
+    save_ds4_profile as _save_ds4_profile,
 )
 from .core.xinput_monitor import StickStats, XInputMonitor
 
@@ -152,6 +168,8 @@ class KeyLinkerApi:
     def __init__(self, start_monitor: bool = True) -> None:
         self._settings = cfg.AppSettings.load()
         self._monitor = XInputMonitor(slot=self._settings.xinput_slot)
+        self._ds4 = DS4Service()
+        self._controller_mode: str = ""
         if start_monitor:
             self._monitor.start()
 
@@ -164,6 +182,8 @@ class KeyLinkerApi:
         self._active_session: _BleSession | None = None
         self._snapshot: ControllerSnapshot | None = None
         self._window: Any = None
+        self._tray_minimize_cb: Callable[[], None] | None = None
+        self._tray_quit_cb: Callable[[], None] | None = None
         self._ble_lock = threading.Lock()
         self._shutting_down = False
         self._bt_radio_state: str = "unknown"
@@ -174,6 +194,30 @@ class KeyLinkerApi:
 
     def attach_window(self, window: Any) -> None:
         self._window = window
+
+    def attach_tray_callbacks(
+        self,
+        on_minimize: Callable[[], None] | None,
+        on_quit: Callable[[], None] | None,
+    ) -> None:
+        self._tray_minimize_cb = on_minimize
+        self._tray_quit_cb = on_quit
+
+    def minimize_to_tray_now(self) -> dict[str, Any]:
+        if self._tray_minimize_cb is not None:
+            self._tray_minimize_cb()
+        elif self._window is not None and hasattr(self._window, "hide"):
+            self._window.hide()
+        return {"ok": True}
+
+    def quit_app_now(self) -> dict[str, Any]:
+        if self._tray_quit_cb is not None:
+            self._tray_quit_cb()
+        else:
+            self.shutdown()
+            if self._window is not None and hasattr(self._window, "destroy"):
+                self._window.destroy()
+        return {"ok": True}
 
     def _run_loop(self) -> None:
         asyncio.set_event_loop(self._loop)
@@ -241,6 +285,8 @@ class KeyLinkerApi:
                 "last_ble_address": self._settings.last_ble_address,
                 "last_ble_name": self._settings.last_ble_name,
                 "xinput_slot": self._settings.xinput_slot,
+                "last_controller_type": self._settings.last_controller_type,
+                "minimize_to_tray": bool(getattr(self._settings, "minimize_to_tray", False)),
             },
             "snapshot": _snapshot_to_dict(self._snapshot) if self._snapshot else None,
             "profiles": [
@@ -340,6 +386,15 @@ class KeyLinkerApi:
             raise ValueError("Profile path is outside the profiles/backups directory.")
         return target
 
+    @staticmethod
+    def _resolve_ds4_profile_path(path: str) -> Path:
+        """Resolve a DS4 profile path, rejecting anything outside DS4_PROFILES_DIR."""
+        target = Path(path).resolve()
+        base = DS4_PROFILES_DIR.resolve()
+        if target.suffix.lower() != ".json" or not target.is_relative_to(base):
+            raise ValueError("DS4 profile path is outside the ds4_profiles directory.")
+        return target
+
     def open_external_url(self, url: str) -> dict[str, Any]:
         if not isinstance(url, str) or not self._is_allowed_external_url(url):
             return {"ok": False, "error": "URL tidak diizinkan."}
@@ -398,6 +453,8 @@ class KeyLinkerApi:
             "slot": snap.slot,
             "connected_slots": self._monitor.connected_slots(),
             "transport": snap.transport,
+            "battery_level": snap.battery_level,
+            "battery_pct": snap.battery_pct,
             "bt_radio": self._bt_radio_state,
             "lx": round(snap.lx, 4),
             "ly": round(snap.ly, 4),
@@ -454,6 +511,8 @@ class KeyLinkerApi:
             self._settings.last_ble_address = str(patch["last_ble_address"]).upper()
         if "last_ble_name" in patch:
             self._settings.last_ble_name = str(patch["last_ble_name"])
+        if "minimize_to_tray" in patch:
+            self._settings.minimize_to_tray = bool(patch["minimize_to_tray"])
         self._settings.save()
         return {"ok": True}
 
@@ -1038,11 +1097,368 @@ class KeyLinkerApi:
             return {"ok": False, "error": str(exc)}
 
     # ------------------------------------------------------------------ #
+    # Controller Mode & DualShock 4 (DS4) Endpoints
+    # ------------------------------------------------------------------ #
+
+    def select_controller_mode(self, mode: str) -> dict[str, Any]:
+        target = (mode or "").strip().lower()
+        if target not in ("keylinker", "ds4"):
+            return {"ok": False, "error": f"Invalid controller mode: {mode}"}
+        self._controller_mode = target
+        self._settings.last_controller_type = target
+        try:
+            self._settings.save()
+        except Exception:
+            pass
+        if target == "ds4":
+            try:
+                self._monitor.stop_rumble()
+            except Exception:
+                pass
+            self._ds4.start()
+        else:
+            self._ds4.stop()
+        return {
+            "ok": True,
+            "mode": target,
+            "ds4_status": self._ds4.get_status(),
+        }
+
+    def detect_connected_controllers(self) -> dict[str, Any]:
+        xinput_slots = self._monitor.connected_slots()
+        virtual_x360_active = bool(self._ds4.xinput_bridge_active)
+        physical_xinput_count = max(0, len(xinput_slots) - (1 if virtual_x360_active else 0))
+        ds4_devices = self._ds4.list_devices(force=True)
+        ds4_count = len(ds4_devices)
+        if ds4_count > 0 and physical_xinput_count == 0:
+            recommended = "ds4"
+        elif physical_xinput_count > 0 and ds4_count == 0:
+            recommended = "keylinker"
+        elif ds4_count > 0 and physical_xinput_count > 0:
+            recommended = "both"
+        else:
+            recommended = "none"
+        return {
+            "ok": True,
+            "recommended": recommended,
+            "xinput_slots": xinput_slots,
+            "physical_xinput_count": physical_xinput_count,
+            "virtual_x360_active": virtual_x360_active,
+            "ds4_devices": ds4_devices,
+            "ds4_count": ds4_count,
+        }
+
+    def select_ds4_device(self, device_id: str) -> dict[str, Any]:
+        try:
+            return self._ds4.select_device(str(device_id))
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def get_controller_mode(self) -> dict[str, Any]:
+        return {"ok": True, "mode": self._controller_mode}
+
+    def get_ds4_status(self) -> dict[str, Any]:
+        return self._ds4.get_status()
+
+    def get_ds4_live_state(self) -> dict[str, Any]:
+        snap, left_st, right_st = self._ds4.read_snapshot()
+        ds4_cfg = self._ds4.get_config()
+        eff_x360 = self._ds4.read_effective_x360()
+        cal_lx, cal_ly, cal_rx, cal_ry, cal_lt, cal_rt = compute_calibrated_sticks_triggers(
+            snap, ds4_cfg
+        )
+        other_xinput_count = max(
+            0, len(self._monitor.connected_slots()) - (1 if self._ds4.xinput_bridge_active else 0)
+        )
+        return {
+            "ok": True,
+            "connected": snap.connected,
+            "connection_type": snap.connection_type if snap.connected else "none",
+            "battery_pct": snap.battery_pct if snap.connected else 0,
+            "charging": snap.charging if snap.connected else False,
+            "vigembus_available": self._ds4.vigembus_available,
+            "xinput_bridge_active": self._ds4.xinput_bridge_active,
+            "devices": self._ds4.list_devices(),
+            "selected_device_id": self._ds4._selected_device_id,
+            "other_xinput_count": other_xinput_count,
+            "touchpad_mouse_enabled": ds4_cfg.touchpad_mouse_enabled,
+            "gyro_enabled": ds4_cfg.gyro_enabled,
+            "gyro_cal": self._ds4.get_gyro_calibration_status(),
+            "last_shortcut_event": self._ds4.get_last_shortcut_event(),
+            "x360_buttons": eff_x360["buttons"],
+            "x360_lt": eff_x360["lt"],
+            "x360_rt": eff_x360["rt"],
+            "active_macro_slot": eff_x360["active_macro_slot"],
+            "lx": round(cal_lx, 4),
+            "ly": round(cal_ly, 4),
+            "rx": round(cal_rx, 4),
+            "ry": round(cal_ry, 4),
+            "lt": round(cal_lt, 4),
+            "rt": round(cal_rt, 4),
+            "raw_lx": round(snap.lx, 4),
+            "raw_ly": round(snap.ly, 4),
+            "raw_rx": round(snap.rx, 4),
+            "raw_ry": round(snap.ry, 4),
+            "raw_lt": round(snap.lt, 4),
+            "raw_rt": round(snap.rt, 4),
+            "buttons": dict(snap.buttons),
+            "gyro": {"x": int(snap.gyro[0]), "y": int(snap.gyro[1]), "z": int(snap.gyro[2])},
+            "accel": {"x": int(snap.accel[0]), "y": int(snap.accel[1]), "z": int(snap.accel[2])},
+            "pitch_deg": round(float(snap.pitch_deg), 1),
+            "roll_deg": round(float(snap.roll_deg), 1),
+            "touchpad": {
+                "clicked": bool(snap.buttons.get("touchpad")),
+                "fingers": [dict(f) for f in snap.touches],
+            },
+            "left_stats": _stats_to_dict(left_st),
+            "right_stats": _stats_to_dict(right_st),
+        }
+
+    def get_ds4_config(self) -> dict[str, Any]:
+        return {"ok": True, "config": asdict(self._ds4.get_config())}
+
+    def update_ds4_config(self, patch: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(patch, dict):
+            return {"ok": False, "error": "Invalid DS4 config payload"}
+        try:
+            updated = self._ds4.update_config(patch)
+            return {"ok": True, "config": asdict(updated)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def test_ds4_rumble(
+        self, left_pct: int, right_pct: int, duration_ms: int = 400
+    ) -> dict[str, Any]:
+        try:
+            return self._ds4.test_rumble(int(left_pct), int(right_pct), int(duration_ms))
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def set_ds4_lightbar(self, hex_color: str, brightness: int = 100) -> dict[str, Any]:
+        try:
+            return self._ds4.set_lightbar(str(hex_color), int(brightness))
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def toggle_ds4_xinput_bridge(self, enabled: bool) -> dict[str, Any]:
+        try:
+            return self._ds4.toggle_xinput_bridge(bool(enabled))
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def calibrate_ds4_gyro(self) -> dict[str, Any]:
+        try:
+            return self._ds4.calibrate_gyro_zero()
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def start_ds4_gyro_calibration(self, duration_s: float = 2.0) -> dict[str, Any]:
+        try:
+            return self._ds4.start_gyro_calibration(duration_s)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def get_ds4_gyro_calibration_status(self) -> dict[str, Any]:
+        return self._ds4.get_gyro_calibration_status()
+
+    def reset_ds4_gyro_calibration(self) -> dict[str, Any]:
+        try:
+            return self._ds4.reset_gyro_calibration()
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def reset_ds4_stats(self) -> dict[str, Any]:
+        self._ds4.reset_stats()
+        return {"ok": True}
+
+    def set_ds4_rumble_continuous(
+        self, enabled: bool, left_pct: int = 80, right_pct: int = 80
+    ) -> dict[str, Any]:
+        try:
+            return self._ds4.set_rumble_continuous(bool(enabled), int(left_pct), int(right_pct))
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def validate_ds4_macro(self, sequence: str) -> dict[str, Any]:
+        try:
+            steps = parse_ds4_macro_sequence(str(sequence))
+            return {"ok": True, "steps": len(steps)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def compute_and_apply_ds4_stick_cal(
+        self,
+        left_rest: list[list[float]],
+        left_samples: list[list[float]],
+        right_rest: list[list[float]],
+        right_samples: list[list[float]],
+        apply_to_config: bool = False,
+    ) -> dict[str, Any]:
+        try:
+            cur = self._ds4.get_config()
+            res = compute_ds4_stick_calibration(
+                [(float(x), float(y)) for x, y in left_rest],
+                [(float(x), float(y)) for x, y in left_samples],
+                [(float(x), float(y)) for x, y in right_rest],
+                [(float(x), float(y)) for x, y in right_samples],
+                current_left_outer=cur.left_outer_deadzone,
+                current_right_outer=cur.right_outer_deadzone,
+            )
+            applied = False
+            updated_cfg = cur
+            if apply_to_config:
+                updated_cfg = self._ds4.update_config(
+                    {
+                        "left_inner_deadzone": res["left"]["inner_deadzone"],
+                        "left_outer_deadzone": res["left"]["outer_deadzone"],
+                        "right_inner_deadzone": res["right"]["inner_deadzone"],
+                        "right_outer_deadzone": res["right"]["outer_deadzone"],
+                    }
+                )
+                self._ds4.reset_stats()
+                applied = True
+            return {
+                "ok": True,
+                "applied": applied,
+                "left": res["left"],
+                "right": res["right"],
+                "config": asdict(updated_cfg),
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def compute_and_apply_ds4_trigger_cal(
+        self,
+        lt_rest: list[float],
+        lt_peaks: list[float],
+        rt_rest: list[float],
+        rt_peaks: list[float],
+        apply_to_config: bool = False,
+    ) -> dict[str, Any]:
+        try:
+            res = compute_ds4_trigger_calibration(
+                [float(v) for v in lt_rest],
+                [float(v) for v in lt_peaks],
+                [float(v) for v in rt_rest],
+                [float(v) for v in rt_peaks],
+            )
+            applied = False
+            updated_cfg = self._ds4.get_config()
+            if apply_to_config:
+                updated_cfg = self._ds4.update_config(
+                    {"trigger_deadzone": res["trigger_deadzone"]}
+                )
+                self._ds4.reset_stats()
+                applied = True
+            return {
+                "ok": True,
+                "applied": applied,
+                "trigger_deadzone": res["trigger_deadzone"],
+                "lt": res["lt"],
+                "rt": res["rt"],
+                "config": asdict(updated_cfg),
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def list_ds4_profiles(self) -> dict[str, Any]:
+        try:
+            return {"ok": True, "profiles": _list_ds4_profiles()}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def save_ds4_profile(self, name: str, description: str = "") -> dict[str, Any]:
+        try:
+            prof = _save_ds4_profile(name, self._ds4.get_config(), description=description)
+            return {"ok": True, "profile": prof}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def apply_ds4_profile(self, path: str) -> dict[str, Any]:
+        try:
+            prof = _load_ds4_profile(self._resolve_ds4_profile_path(path))
+            updated = self._ds4.update_config(prof["config"])
+            return {"ok": True, "profile": prof, "config": asdict(updated)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def delete_ds4_profile(self, path: str) -> dict[str, Any]:
+        try:
+            target = self._resolve_ds4_profile_path(path)
+            if target.exists():
+                target.unlink()
+            return {"ok": True}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def import_ds4_profile_dialog(self) -> dict[str, Any]:
+        try:
+            if self._window is None:
+                return {"ok": False, "error": "Window not attached"}
+            import webview
+
+            selected = self._window.create_file_dialog(
+                webview.OPEN_DIALOG,
+                allow_multiple=False,
+                file_types=("JSON Profile (*.json)",),
+            )
+            if not selected:
+                return {"ok": True, "cancelled": True}
+            src = Path(selected[0])
+            loaded = _load_ds4_profile(src)
+            saved = _save_ds4_profile(
+                loaded["profile_name"],
+                self._ds4.get_config().apply_patch(loaded["config"]),
+                description=loaded["description"],
+            )
+            return {"ok": True, "profile": saved}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def export_ds4_profile_dialog(self, path: str) -> dict[str, Any]:
+        try:
+            if self._window is None:
+                return {"ok": False, "error": "Window not attached"}
+            import webview
+
+            loaded = _load_ds4_profile(self._resolve_ds4_profile_path(path))
+            selected = self._window.create_file_dialog(
+                webview.SAVE_DIALOG,
+                save_filename=f"{Path(path).stem}.json",
+                file_types=("JSON Profile (*.json)",),
+            )
+            if not selected:
+                return {"ok": True, "cancelled": True}
+            target = Path(selected if isinstance(selected, str) else selected[0])
+            export_ds4_profile_to_path(loaded, target)
+            return {"ok": True, "exported_to": str(target)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def list_running_apps(self) -> dict[str, Any]:
+        try:
+            return {"ok": True, "apps": list_running_app_exes()}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc), "apps": []}
+
+    def reset_ds4_config_defaults(self) -> dict[str, Any]:
+        try:
+            updated = self._ds4.reset_config_defaults()
+            self._ds4.reset_stats()
+            return {"ok": True, "config": asdict(updated)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    # ------------------------------------------------------------------ #
     # Clean Shutdown
     # ------------------------------------------------------------------ #
 
     def shutdown(self) -> None:
         self._shutting_down = True
+        try:
+            self._ds4.stop()
+        except Exception:
+            pass
         try:
             self._monitor.stop()
         except Exception:

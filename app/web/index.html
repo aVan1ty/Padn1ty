@@ -23,15 +23,15 @@
             <img src="icon.png" alt="Padn1ty" class="w-7 h-7 rounded-md shrink-0 select-none" />
             <span id="brand-title" class="font-headline text-label-lg text-light-on-surface dark:text-dark-on-surface whitespace-nowrap">Padn1ty</span>
           </div>
-          <button id="collapse-btn" type="button" aria-label="Ciutkan sidebar" class="inline-flex items-center justify-center w-7 h-7 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change shrink-0">
+          <button id="collapse-btn" type="button" aria-expanded="true" aria-label="Ciutkan sidebar" class="inline-flex items-center justify-center w-7 h-7 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change shrink-0">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
           </button>
         </div>
 
         <!-- Grouped Navigation -->
         <nav aria-label="Navigasi utama" class="p-gutter-md flex flex-col gap-gutter-xl">
-          <!-- Group 1: TES & KALIBRASI -->
-          <div class="flex flex-col gap-gutter-xs">
+          <!-- Group 1: TES & KALIBRASI (KeyLinker) -->
+          <div data-mode-only="keylinker" class="flex flex-col gap-gutter-xs">
             <span class="nav-group-label px-gutter-sm font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">TES &amp; KALIBRASI</span>
             <a href="#tes-controller" data-route="tes-controller" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
               <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0" aria-hidden="true"></span>
@@ -50,8 +50,8 @@
             </a>
           </div>
 
-          <!-- Group 2: ATUR CONTROLLER -->
-          <div class="flex flex-col gap-gutter-xs">
+          <!-- Group 2: ATUR CONTROLLER (KeyLinker) -->
+          <div data-mode-only="keylinker" class="flex flex-col gap-gutter-xs">
             <span class="nav-group-label px-gutter-sm font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">ATUR CONTROLLER</span>
             <a href="#stik-trigger" data-route="stik-trigger" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
               <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
@@ -70,6 +70,56 @@
             </a>
           </div>
 
+          <!-- Group DS4-1: TES & KALIBRASI -->
+          <div data-mode-only="ds4" class="flex flex-col gap-gutter-xs" hidden>
+            <span class="nav-group-label px-gutter-sm font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">TES &amp; KALIBRASI</span>
+            <a href="#ds4-monitor" data-route="ds4-monitor" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">sports_esports</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Tes Controller</span>
+            </a>
+            <a href="#ds4-cal-stick" data-route="ds4-cal-stick" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">adjust</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Kalibrasi Stik</span>
+            </a>
+            <a href="#ds4-cal-trigger" data-route="ds4-cal-trigger" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">speed</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Kalibrasi Trigger</span>
+            </a>
+          </div>
+
+          <!-- Group DS4-2: ATUR DUALSHOCK 4 -->
+          <div data-mode-only="ds4" class="flex flex-col gap-gutter-xs" hidden>
+            <span class="nav-group-label px-gutter-sm font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">ATUR DUALSHOCK 4</span>
+            <a href="#ds4-sticks" data-route="ds4-sticks" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">tune</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Stik &amp; Trigger</span>
+            </a>
+            <a href="#ds4-touchpad" data-route="ds4-touchpad" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">touch_app</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Touchpad</span>
+            </a>
+            <a href="#ds4-gyro" data-route="ds4-gyro" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">screen_rotation</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Gyroscope</span>
+            </a>
+            <a href="#ds4-remap" data-route="ds4-remap" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">keyboard_command_key</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Tombol &amp; Makro</span>
+            </a>
+            <a href="#ds4-lightbar" data-route="ds4-lightbar" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">light_mode</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Lightbar &amp; Getaran</span>
+            </a>
+          </div>
+
           <!-- Group 3: SISTEM -->
           <div class="flex flex-col gap-gutter-xs">
             <span class="nav-group-label px-gutter-sm font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">SISTEM</span>
@@ -77,6 +127,11 @@
               <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
               <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">layers</span>
               <span class="nav-item-label font-label text-label-lg">Profil</span>
+            </a>
+            <a href="#ds4-guide" data-route="ds4-guide" data-mode-only="ds4" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change" hidden>
+              <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
+              <span class="nav-icon material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">menu_book</span>
+              <span class="nav-item-label font-label text-label-lg min-w-0 truncate">Panduan DS4</span>
             </a>
             <a href="#setelan" data-route="setelan" class="nav-link flex items-center gap-gutter-md px-gutter-sm py-gutter-sm rounded transition-colors duration-state-change">
               <span class="nav-bar w-1.5 h-4 rounded-full bg-light-primary dark:bg-dark-primary shrink-0 hidden" aria-hidden="true"></span>
@@ -93,10 +148,18 @@
           <span id="status-dot" class="w-2 h-2 rounded-full bg-light-on-surface-variant dark:bg-dark-on-surface-variant shrink-0" aria-hidden="true"></span>
           <span id="status-text" class="font-label text-label-sm truncate">Controller: Belum terdeteksi</span>
         </div>
-        <div class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline flex items-center justify-between gap-gutter-sm">
+        <div data-mode-only="keylinker" class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline flex items-center justify-between gap-gutter-sm">
           <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Controller Aktif</span>
           <span id="sidebar-slot-badge" class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums">Controller 1</span>
         </div>
+        <div data-mode-only="ds4" class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline flex items-center justify-between gap-gutter-sm" hidden>
+          <span class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Mode Aktif</span>
+          <span id="sidebar-ds4-badge" class="font-mono text-mono-sm text-light-primary dark:text-dark-primary tabular-nums">DualShock 4</span>
+        </div>
+        <button id="switch-controller-btn" type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-sm h-8 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface font-label text-label-md transition-colors duration-state-change hover:border-signal-teal cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">swap_horiz</span>
+          <span>Ganti Controller</span>
+        </button>
       </div>
     </aside>
 
@@ -104,6 +167,71 @@
     <div class="flex-1 flex flex-col min-w-0 h-screen">
       <!-- Mount container for active route views -->
       <div id="view-mount" class="flex-1 flex flex-col min-w-0 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Startup Controller Selector Gate (shown on every app launch) -->
+  <div id="controller-gate" class="controller-gate" role="dialog" aria-modal="true" aria-labelledby="controller-gate-title">
+    <div class="controller-gate-inner">
+      <header class="controller-gate-header">
+        <div class="flex items-center justify-center gap-gutter-sm">
+          <img src="icon.png" alt="Padn1ty" class="w-10 h-10 rounded-md shrink-0 select-none" />
+          <span class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Padn1ty</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs text-center">
+          <h1 id="controller-gate-title" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Pilih Tipe Controller</h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Pilih perangkat yang ingin Anda tes dan konfigurasi untuk sesi ini.</p>
+        </div>
+      </header>
+
+      <div id="gate-detect-banner" class="gate-detect-banner">
+        <span class="material-symbols-outlined text-[18px] text-signal-teal shrink-0" aria-hidden="true">radar</span>
+        <span id="gate-detect-banner-text" class="font-body text-body-sm">Mendeteksi controller yang terhubung...</span>
+      </div>
+
+      <div class="controller-gate-grid">
+        <button type="button" data-select-mode="keylinker" class="mode-card">
+          <div class="flex items-center justify-between gap-gutter-sm w-full">
+            <div class="mode-card-icon">
+              <span class="material-symbols-outlined text-[28px]" aria-hidden="true">stadia_controller</span>
+            </div>
+            <span id="gate-badge-keylinker" class="gate-rec-badge" hidden></span>
+          </div>
+          <div class="mode-card-body">
+            <span class="mode-card-tag">BLE / XInput</span>
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">ZhiXu / KeyLinker</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Gamen Ziro GW1135 &amp; controller KeyLinker via BLE/XInput</p>
+            <span id="gate-detect-keylinker" class="gate-detect-line"></span>
+          </div>
+          <div class="mode-card-action">
+            <span>Pilih KeyLinker</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </div>
+        </button>
+
+        <button type="button" data-select-mode="ds4" class="mode-card">
+          <div class="flex items-center justify-between gap-gutter-sm w-full">
+            <div class="mode-card-icon">
+              <span class="material-symbols-outlined text-[28px]" aria-hidden="true">sports_esports</span>
+            </div>
+            <span id="gate-badge-ds4" class="gate-rec-badge" hidden></span>
+          </div>
+          <div class="mode-card-body">
+            <span class="mode-card-tag">HID / Bluetooth / USB</span>
+            <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">DualShock 4 (DS4)</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Sony PS4 Wireless/USB, Virtual Xbox 360 untuk game non-Steam, Lightbar, Getaran &amp; Deadzone</p>
+            <span id="gate-detect-ds4" class="gate-detect-line"></span>
+          </div>
+          <div class="mode-card-action">
+            <span>Pilih DualShock 4</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </div>
+        </button>
+      </div>
+
+      <footer class="controller-gate-footer flex flex-wrap items-center justify-center gap-gutter-md">
+        <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Anda dapat mengganti tipe controller kapan saja lewat tombol Ganti Controller di sidebar.</span>
+      </footer>
     </div>
   </div>
 
@@ -120,6 +248,21 @@
       <div class="flex items-center justify-end gap-gutter-sm">
         <button id="modal-cancel-btn" type="button" class="px-gutter-md h-9 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-label text-label-lg">Batal</button>
         <button id="modal-ok-btn" type="button" class="px-gutter-lg h-9 rounded bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-lg">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Close Choice Modal (Minimize to Tray vs Quit) -->
+  <div id="close-choice-modal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" hidden>
+    <div class="w-full max-w-md p-gutter-xl rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-xs">
+        <h3 class="font-headline text-headline-md">Tutup Padn1ty?</h3>
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Pilih Perkecil ke Tray agar controller, lightbar, dan bridge tetap aktif di latar belakang, atau Tutup Semua untuk keluar sepenuhnya.</p>
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-gutter-sm">
+        <button id="close-choice-cancel-btn" type="button" class="px-gutter-md h-9 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline dark:border-dark-outline font-label text-label-lg">Batal</button>
+        <button id="close-choice-quit-btn" type="button" class="px-gutter-md h-9 rounded bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-lg">Tutup Semua</button>
+        <button id="close-choice-tray-btn" type="button" class="px-gutter-lg h-9 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">Perkecil ke Tray</button>
       </div>
     </div>
   </div>

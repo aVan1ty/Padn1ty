@@ -77,6 +77,9 @@ def main() -> int:
         "--include-package=bleak",
         "--include-package=winrt",
         "--include-package-data=winrt:*.pywinrt",
+        "--include-module=hid",
+        "--include-package=vgamepad",
+        "--include-package-data=vgamepad:*.dll",
         "--nofollow-import-to=PySide6",
         "--nofollow-import-to=pytest",
         str(ROOT / "launcher.py"),
@@ -92,6 +95,14 @@ def main() -> int:
         raise RuntimeError(
             f"Expected at least 8 winrt projection tables (*.pywinrt), found {len(pywinrt_files)}"
         )
+
+    hid_bins = list(dist_folder.glob("hid*.pyd"))
+    if not hid_bins:
+        raise RuntimeError("Expected hidapi extension (hid*.pyd) in Nuitka dist folder.")
+
+    vigem_dlls = list((dist_folder / "vgamepad").rglob("ViGEmClient.dll"))
+    if not vigem_dlls:
+        raise RuntimeError("Expected ViGEmClient.dll inside vgamepad/ in Nuitka dist folder.")
 
     if license_src.is_file():
         shutil.copy2(license_src, dist_folder / "LICENSE.txt")

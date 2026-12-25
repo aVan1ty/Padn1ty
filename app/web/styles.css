@@ -19,6 +19,30 @@ body {
   user-select: none;
 }
 
+a[href],
+button,
+summary,
+select,
+label[for],
+input[type="checkbox"],
+input[type="radio"] {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 .font-mono,
 .tabular-nums {
   font-variant-numeric: tabular-nums;
@@ -54,8 +78,35 @@ input[type="range"] {
   height: 6px;
   border-radius: 9999px;
   background: #242c37;
-  outline: none;
   cursor: pointer;
+}
+
+input[type="range"]:focus-visible,
+.ds4-btn-primary:focus-visible,
+.ds4-btn-secondary:focus-visible,
+.ds4-curve-btn:focus-visible,
+.ds4-swatch:focus-visible,
+.mode-card:focus-visible {
+  outline: 2px solid #14b8a6;
+  outline-offset: 2px;
+}
+
+html:not(.dark) input[type="range"]:focus-visible,
+html:not(.dark) .ds4-btn-primary:focus-visible,
+html:not(.dark) .ds4-btn-secondary:focus-visible,
+html:not(.dark) .ds4-curve-btn:focus-visible,
+html:not(.dark) .ds4-swatch:focus-visible,
+html:not(.dark) .mode-card:focus-visible {
+  outline-color: #006b5f;
+}
+
+.kl-switch input:focus-visible + .kl-switch-track {
+  outline: 2px solid #14b8a6;
+  outline-offset: 2px;
+}
+
+html:not(.dark) .kl-switch input:focus-visible + .kl-switch-track {
+  outline-color: #006b5f;
 }
 
 html:not(.dark) input[type="range"] {
@@ -257,92 +308,1688 @@ html:not(.dark) ::-webkit-scrollbar-thumb {
 }
 
 /* Interactive Xbox-style SVG Gamepad Silhouette */
-#kl-gamepad-svg .gp-shell {
+#kl-gamepad-svg .gp-shell,
+#ds4-x360-gamepad-svg .gp-shell {
   fill: #131820;
   stroke: #2a3342;
   stroke-width: 2;
 }
 
-html:not(.dark) #kl-gamepad-svg .gp-shell {
+html:not(.dark) #kl-gamepad-svg .gp-shell,
+html:not(.dark) #ds4-x360-gamepad-svg .gp-shell {
   fill: #f3f6fa;
   stroke: #c7d1dc;
 }
 
-#kl-gamepad-svg .gp-seam {
+#kl-gamepad-svg .gp-seam,
+#ds4-x360-gamepad-svg .gp-seam {
   fill: none;
   stroke: #242c37;
   stroke-width: 1.5;
   opacity: 0.6;
 }
 
-html:not(.dark) #kl-gamepad-svg .gp-seam {
+html:not(.dark) #kl-gamepad-svg .gp-seam,
+html:not(.dark) #ds4-x360-gamepad-svg .gp-seam {
   stroke: #cbd5e1;
 }
 
-#kl-gamepad-svg .gp-socket {
+#kl-gamepad-svg .gp-socket,
+#ds4-x360-gamepad-svg .gp-socket {
   fill: #0d1117;
   stroke: #242c37;
   stroke-width: 1.5;
 }
 
-html:not(.dark) #kl-gamepad-svg .gp-socket {
+html:not(.dark) #kl-gamepad-svg .gp-socket,
+html:not(.dark) #ds4-x360-gamepad-svg .gp-socket {
   fill: #e4eaf1;
   stroke: #b8c3cf;
 }
 
-#kl-gamepad-svg .gp-trigger-track {
+#kl-gamepad-svg .gp-trigger-track,
+#ds4-x360-gamepad-svg .gp-trigger-track {
   fill: #0d1117;
   stroke: #242c37;
   stroke-width: 1.5;
 }
 
-html:not(.dark) #kl-gamepad-svg .gp-trigger-track {
+html:not(.dark) #kl-gamepad-svg .gp-trigger-track,
+html:not(.dark) #ds4-x360-gamepad-svg .gp-trigger-track {
   fill: #e4eaf1;
   stroke: #b8c3cf;
 }
 
-#kl-gamepad-svg .gp-btn {
+#ds4-x360-gamepad-svg .gp-group[data-state="tested"] .gp-trigger-track {
+  stroke: #10b981;
+}
+
+#ds4-x360-gamepad-svg .gp-group[data-state="holding"] .gp-trigger-track {
+  stroke: #14b8a6;
+}
+
+#kl-gamepad-svg .gp-btn,
+#ds4-x360-gamepad-svg .gp-btn {
   fill: #1b212a;
   stroke: #333e4d;
   stroke-width: 1.5;
   transition: fill 80ms ease-out, stroke 80ms ease-out;
 }
 
-html:not(.dark) #kl-gamepad-svg .gp-btn {
+html:not(.dark) #kl-gamepad-svg .gp-btn,
+html:not(.dark) #ds4-x360-gamepad-svg .gp-btn {
   fill: #ffffff;
   stroke: #b8c3cf;
 }
 
-#kl-gamepad-svg .gp-label {
+#kl-gamepad-svg .gp-label,
+#ds4-x360-gamepad-svg .gp-label {
   fill: #949da8;
   transition: fill 80ms ease-out;
 }
 
-html:not(.dark) #kl-gamepad-svg .gp-label {
+html:not(.dark) #kl-gamepad-svg .gp-label,
+html:not(.dark) #ds4-x360-gamepad-svg .gp-label {
   fill: #525d6b;
 }
 
-#kl-gamepad-svg .gp-btn[data-state="tested"] {
+#kl-gamepad-svg .gp-btn[data-state="tested"],
+#ds4-x360-gamepad-svg .gp-btn[data-state="tested"],
+#ds4-x360-gamepad-svg .gp-group[data-state="tested"] .gp-btn {
   fill: rgba(16, 185, 129, 0.22);
   stroke: #10b981;
 }
 
 #kl-gamepad-svg .gp-btn[data-state="tested"] + .gp-label,
-#kl-gamepad-svg .gp-group[data-state="tested"] .gp-label {
+#kl-gamepad-svg .gp-group[data-state="tested"] .gp-label,
+#ds4-x360-gamepad-svg .gp-btn[data-state="tested"] + .gp-label,
+#ds4-x360-gamepad-svg .gp-group[data-state="tested"] .gp-label {
   fill: #10b981;
 }
 
 html:not(.dark) #kl-gamepad-svg .gp-btn[data-state="tested"] + .gp-label,
-html:not(.dark) #kl-gamepad-svg .gp-group[data-state="tested"] .gp-label {
+html:not(.dark) #kl-gamepad-svg .gp-group[data-state="tested"] .gp-label,
+html:not(.dark) #ds4-x360-gamepad-svg .gp-btn[data-state="tested"] + .gp-label,
+html:not(.dark) #ds4-x360-gamepad-svg .gp-group[data-state="tested"] .gp-label {
   fill: #047857;
 }
 
-#kl-gamepad-svg .gp-btn[data-state="holding"] {
+#kl-gamepad-svg .gp-btn[data-state="holding"],
+#ds4-x360-gamepad-svg .gp-btn[data-state="holding"],
+#ds4-x360-gamepad-svg .gp-group[data-state="holding"] .gp-btn {
   fill: #14b8a6;
   stroke: #14b8a6;
 }
 
 #kl-gamepad-svg .gp-btn[data-state="holding"] + .gp-label,
-#kl-gamepad-svg .gp-group[data-state="holding"] .gp-label {
+#kl-gamepad-svg .gp-group[data-state="holding"] .gp-label,
+#ds4-x360-gamepad-svg .gp-btn[data-state="holding"] + .gp-label,
+#ds4-x360-gamepad-svg .gp-group[data-state="holding"] .gp-label {
   fill: #071a17;
+}
+
+/* ================================================================== */
+/* Startup Controller Selector Gate                                   */
+/* ================================================================== */
+.controller-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #0b0d10;
+}
+
+html:not(.dark) .controller-gate {
+  background: #f7f9fb;
+}
+
+.controller-gate-inner {
+  width: 100%;
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.controller-gate-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.controller-gate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 680px) {
+  .controller-gate-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mode-card {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 24px;
+  border-radius: 10px;
+  background: #131820;
+  border: 1px solid #242c37;
+  color: #e6ebf1;
+  cursor: pointer;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out, transform 120ms ease-out;
+}
+
+html:not(.dark) .mode-card {
+  background: #ffffff;
+  border-color: #d7dee6;
+  color: #151b23;
+}
+
+.mode-card:hover,
+.mode-card:focus-visible {
+  border-color: #14b8a6;
+  background: #171e28;
+  transform: translateY(-2px);
+}
+
+html:not(.dark) .mode-card:hover,
+html:not(.dark) .mode-card:focus-visible {
+  border-color: #006b5f;
+  background: #f2f7f6;
+}
+
+.mode-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #1b212a;
+  border: 1px solid #333e4d;
+  color: #14b8a6;
+}
+
+html:not(.dark) .mode-card-icon {
+  background: #e6f4f2;
+  border-color: #b7dad5;
+  color: #006b5f;
+}
+
+.mode-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mode-card-tag {
+  display: inline-flex;
+  width: fit-content;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  color: #949da8;
+}
+
+html:not(.dark) .mode-card-tag {
+  background: #edf1f5;
+  border-color: #d7dee6;
+  color: #525d6b;
+}
+
+.mode-card-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid #242c37;
+  font-size: 13px;
+  font-weight: 600;
+  color: #14b8a6;
+}
+
+html:not(.dark) .mode-card-action {
+  border-top-color: #d7dee6;
+  color: #006b5f;
+}
+
+.controller-gate-footer {
+  text-align: center;
+}
+
+.gate-detect-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #131820;
+  border: 1px solid #242c37;
+  color: #cbd5e1;
+}
+
+html:not(.dark) .gate-detect-banner {
+  background: #edf1f5;
+  border-color: #d7dee6;
+  color: #334155;
+}
+
+.mode-card.is-recommended {
+  border-width: 2px;
+  border-color: #14b8a6;
+}
+
+html:not(.dark) .mode-card.is-recommended {
+  border-width: 2px;
+  border-color: #006b5f;
+}
+
+.gate-rec-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(20, 184, 166, 0.16);
+  border: 1px solid rgba(20, 184, 166, 0.5);
+  color: #2dd4bf;
+  white-space: nowrap;
+}
+
+html:not(.dark) .gate-rec-badge {
+  background: #e6f4f2;
+  border-color: #006b5f;
+  color: #006b5f;
+}
+
+.gate-detect-line {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  color: #94a3b8;
+  min-height: 16px;
+}
+
+html:not(.dark) .gate-detect-line {
+  color: #475569;
+}
+
+/* ================================================================== */
+/* DualShock 4 Views                                                  */
+/* ================================================================== */
+.ds4-page {
+  flex: 1;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 100%;
+}
+
+.ds4-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ds4-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ds4-card {
+  background: #131820;
+  border: 1px solid #242c37;
+  border-radius: 6px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+html:not(.dark) .ds4-card {
+  background: #ffffff;
+  border-color: #d7dee6;
+}
+
+.ds4-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ds4-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .ds4-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds4-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  color: #949da8;
+  white-space: nowrap;
+}
+
+html:not(.dark) .ds4-badge {
+  background: #edf1f5;
+  border-color: #d7dee6;
+  color: #525d6b;
+}
+
+.ds4-badge-ok {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: transparent;
+  color: #22c55e;
+}
+
+html:not(.dark) .ds4-badge-ok {
+  background: #c5ffc9;
+  border-color: transparent;
+  color: #006e2f;
+}
+
+.ds4-badge-warn {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #f59e0b;
+}
+
+html:not(.dark) .ds4-badge-warn {
+  background: #fef3c7;
+  border-color: #b45309;
+  color: #92400e;
+}
+
+.ds4-badge-err {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #ef4444;
+}
+
+html:not(.dark) .ds4-badge-err {
+  background: #fee2e2;
+  border-color: #ba1a1a;
+  color: #991b1b;
+}
+
+.ds4-badge-teal {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: transparent;
+  color: #14b8a6;
+}
+
+html:not(.dark) .ds4-badge-teal {
+  background: #e6f4f2;
+  border-color: transparent;
+  color: #006b5f;
+}
+
+.ds4-bridge-banner {
+  background: #131820;
+  border: 1px solid #242c37;
+  border-radius: 6px;
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+html:not(.dark) .ds4-bridge-banner {
+  background: #ffffff;
+  border-color: #d7dee6;
+}
+
+.ds4-bridge-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ds4-stick-layout {
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .ds4-stick-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}
+
+.ds4-stick-well {
+  width: 156px;
+  height: 156px;
+  border-radius: 9999px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html:not(.dark) .ds4-stick-well {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-stat-box {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border-radius: 6px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+}
+
+html:not(.dark) .ds4-stat-box {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-reach-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ds4-reach-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+}
+
+html:not(.dark) .ds4-reach-chip {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-trig-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.ds4-trig-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  overflow: hidden;
+}
+
+html:not(.dark) .ds4-trig-track {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-trig-fill {
+  height: 100%;
+  background: #14b8a6;
+  border-radius: 9999px;
+  transition: width 60ms linear;
+}
+
+html:not(.dark) .ds4-trig-fill {
+  background: #006b5f;
+}
+
+.ds4-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+.ds4-chip {
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid #242c37;
+  background: #1b212a;
+  color: #949da8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 80ms ease-out, border-color 80ms ease-out, color 80ms ease-out;
+}
+
+html:not(.dark) .ds4-chip {
+  background: #edf1f5;
+  border-color: #d7dee6;
+  color: #525d6b;
+}
+
+.ds4-chip[data-state="tested"] {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #22c55e;
+}
+
+html:not(.dark) .ds4-chip[data-state="tested"] {
+  background: #c5ffc9;
+  border-color: #006e2f;
+  color: #006e2f;
+}
+
+.ds4-chip[data-state="holding"] {
+  background: #14b8a6;
+  border-color: #14b8a6;
+  color: #00201c;
+  font-weight: 600;
+}
+
+html:not(.dark) .ds4-chip[data-state="holding"] {
+  background: #006b5f;
+  border-color: #006b5f;
+  color: #ffffff;
+}
+
+.ds4-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 4px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  color: #e6ebf1;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 120ms ease-out;
+}
+
+html:not(.dark) .ds4-btn-secondary {
+  background: #edf1f5;
+  border-color: #d7dee6;
+  color: #151b23;
+}
+
+.ds4-btn-secondary:hover {
+  border-color: #14b8a6;
+}
+
+html:not(.dark) .ds4-btn-secondary:hover {
+  border-color: #006b5f;
+}
+
+.ds4-btn-secondary.active {
+  background: #14b8a6;
+  border-color: #14b8a6;
+  color: #00201c;
+  font-weight: 600;
+}
+
+html:not(.dark) .ds4-btn-secondary.active {
+  background: #006b5f;
+  border-color: #006b5f;
+  color: #ffffff;
+}
+
+.ds4-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 4px;
+  background: #14b8a6;
+  border: 1px solid #14b8a6;
+  color: #00201c;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 120ms ease-out;
+}
+
+html:not(.dark) .ds4-btn-primary {
+  background: #006b5f;
+  border-color: #006b5f;
+  color: #ffffff;
+}
+
+.ds4-btn-primary:hover {
+  opacity: 0.9;
+}
+
+.ds4-btn-primary:disabled,
+.ds4-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.ds4-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ds4-slider-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.ds4-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  cursor: pointer;
+}
+
+html:not(.dark) .ds4-check-row {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-curve-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .ds4-curve-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds4-curve-btn {
+  text-align: left;
+  padding: 14px;
+  border-radius: 8px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  color: #e6ebf1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color 120ms ease-out;
+}
+
+html:not(.dark) .ds4-curve-btn {
+  background: #edf1f5;
+  border-color: #d7dee6;
+  color: #151b23;
+}
+
+.ds4-curve-btn.active {
+  border: 2px solid #14b8a6;
+}
+
+html:not(.dark) .ds4-curve-btn.active {
+  border-color: #006b5f;
+}
+
+.ds4-lightbar-preview {
+  height: 16px;
+  border-radius: 9999px;
+  border: 1px solid #333e4d;
+  transition: background-color 150ms ease-out, opacity 150ms ease-out;
+}
+
+html:not(.dark) .ds4-lightbar-preview {
+  border-color: #b8c3cf;
+}
+
+.ds4-swatch-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ds4-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 4px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  color: #e6ebf1;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 120ms ease-out;
+}
+
+html:not(.dark) .ds4-swatch {
+  background: #edf1f5;
+  border-color: #d7dee6;
+  color: #151b23;
+}
+
+.ds4-swatch:hover,
+.ds4-swatch.active {
+  border-color: #14b8a6;
+}
+
+html:not(.dark) .ds4-swatch:hover,
+html:not(.dark) .ds4-swatch.active {
+  border-color: #006b5f;
+}
+
+.ds4-swatch-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+
+/* DS4 SVG Silhouette */
+#ds4-gamepad-svg .gp-shell {
+  fill: #131820;
+  stroke: #2a3342;
+  stroke-width: 2;
+}
+
+html:not(.dark) #ds4-gamepad-svg .gp-shell {
+  fill: #f3f6fa;
+  stroke: #c7d1dc;
+}
+
+#ds4-gamepad-svg .gp-socket {
+  fill: #0d1117;
+  stroke: #242c37;
+  stroke-width: 1.5;
+}
+
+html:not(.dark) #ds4-gamepad-svg .gp-socket {
+  fill: #e4eaf1;
+  stroke: #b8c3cf;
+}
+
+#ds4-gamepad-svg .gp-trigger-track {
+  fill: #0d1117;
+  stroke: #242c37;
+  stroke-width: 1.5;
+  transition: stroke 80ms ease-out;
+}
+
+html:not(.dark) #ds4-gamepad-svg .gp-trigger-track {
+  fill: #e4eaf1;
+  stroke: #b8c3cf;
+}
+
+#ds4-gamepad-svg .gp-group[data-state="tested"] .gp-trigger-track {
+  stroke: #10b981;
+}
+
+#ds4-gamepad-svg .gp-group[data-state="holding"] .gp-trigger-track {
+  stroke: #14b8a6;
+}
+
+#ds4-gamepad-svg .gp-btn {
+  fill: #1b212a;
+  stroke: #333e4d;
+  stroke-width: 1.5;
+  transition: fill 80ms ease-out, stroke 80ms ease-out;
+}
+
+html:not(.dark) #ds4-gamepad-svg .gp-btn {
+  fill: #ffffff;
+  stroke: #b8c3cf;
+}
+
+#ds4-gamepad-svg .gp-label {
+  fill: #949da8;
+  transition: fill 80ms ease-out;
+}
+
+html:not(.dark) #ds4-gamepad-svg .gp-label {
+  fill: #525d6b;
+}
+
+#ds4-gamepad-svg .gp-icon {
+  fill: none;
+  stroke: #949da8;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 80ms ease-out;
+}
+
+html:not(.dark) #ds4-gamepad-svg .gp-icon {
+  stroke: #525d6b;
+}
+
+#ds4-gamepad-svg .gp-btn[data-state="tested"],
+#ds4-gamepad-svg .gp-group[data-state="tested"] .gp-btn {
+  fill: rgba(16, 185, 129, 0.22);
+  stroke: #10b981;
+}
+
+#ds4-gamepad-svg .gp-group[data-state="tested"] .gp-label {
+  fill: #10b981;
+}
+
+#ds4-gamepad-svg .gp-group[data-state="tested"] .gp-icon {
+  stroke: #10b981;
+}
+
+html:not(.dark) #ds4-gamepad-svg .gp-group[data-state="tested"] .gp-label {
+  fill: #047857;
+}
+
+html:not(.dark) #ds4-gamepad-svg .gp-group[data-state="tested"] .gp-icon {
+  stroke: #047857;
+}
+
+#ds4-gamepad-svg .gp-btn[data-state="holding"],
+#ds4-gamepad-svg .gp-group[data-state="holding"] .gp-btn {
+  fill: #14b8a6;
+  stroke: #14b8a6;
+}
+
+#ds4-gamepad-svg .gp-group[data-state="holding"] .gp-label {
+  fill: #071a17;
+}
+
+#ds4-gamepad-svg .gp-group[data-state="holding"] .gp-icon {
+  stroke: #071a17;
+}
+
+.ds4-svg-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.ds4-divider {
+  border-top: 1px solid #242c37;
+  padding-top: 14px;
+}
+
+html:not(.dark) .ds4-divider {
+  border-top-color: #d7dee6;
+}
+
+.ds4-color-input {
+  width: 48px;
+  height: 36px;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid #333e4d;
+  background: #1b212a;
+  cursor: pointer;
+}
+
+html:not(.dark) .ds4-color-input {
+  border-color: #b8c3cf;
+  background: #edf1f5;
+}
+
+/* Segmented Mode Selector (Lightbar Static / Battery) */
+.ds4-mode-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 6px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  gap: 4px;
+}
+
+html:not(.dark) .ds4-mode-seg {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-mode-seg-btn {
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #949da8;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+}
+
+html:not(.dark) .ds4-mode-seg-btn {
+  color: #525d6b;
+}
+
+.ds4-mode-seg-btn.active {
+  background: rgba(20, 184, 166, 0.16);
+  border-color: rgba(20, 184, 166, 0.45);
+  color: #14b8a6;
+}
+
+html:not(.dark) .ds4-mode-seg-btn.active {
+  background: #e6f4f2;
+  border-color: #006b5f;
+  color: #006b5f;
+}
+
+/* Turbo Button Toggle Chips */
+.ds4-turbo-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ds4-turbo-chip {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid #242c37;
+  background: #1b212a;
+  color: #949da8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 100ms ease-out, border-color 100ms ease-out, color 100ms ease-out;
+}
+
+html:not(.dark) .ds4-turbo-chip {
+  background: #edf1f5;
+  border-color: #d7dee6;
+  color: #525d6b;
+}
+
+.ds4-turbo-chip.active {
+  background: rgba(20, 184, 166, 0.16);
+  border-color: #14b8a6;
+  color: #14b8a6;
+  font-weight: 600;
+}
+
+html:not(.dark) .ds4-turbo-chip.active {
+  background: #e6f4f2;
+  border-color: #006b5f;
+  color: #006b5f;
+}
+
+/* Quick-Action Controller Shortcuts Legend */
+.ds4-shortcut-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 780px) {
+  .ds4-shortcut-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds4-shortcut-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 6px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+}
+
+html:not(.dark) .ds4-shortcut-item {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-shortcut-combo {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: #14b8a6;
+}
+
+html:not(.dark) .ds4-shortcut-combo {
+  color: #006b5f;
+}
+
+/* Auto-Switch Profile Rules */
+.ds4-ap-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+}
+
+html:not(.dark) .ds4-ap-rule {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-ap-add-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.2fr) minmax(140px, 1fr) auto minmax(140px, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .ds4-ap-add-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* DS4 Touchpad & Gyro/Accel Live Tester */
+.ds4-tp-wrap,
+.ds4-gyro-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ds4-tp-surface {
+  fill: #1b212a;
+  stroke: #333e4d;
+  stroke-width: 2;
+  transition: stroke 120ms ease, fill 120ms ease;
+}
+
+.ds4-tp-surface.clicked {
+  fill: rgba(20, 184, 166, 0.16);
+  stroke: #14b8a6;
+}
+
+html:not(.dark) .ds4-tp-surface {
+  fill: #edf1f5;
+  stroke: #b8c3cf;
+}
+
+html:not(.dark) .ds4-tp-surface.clicked {
+  fill: rgba(0, 107, 95, 0.14);
+  stroke: #006b5f;
+}
+
+.ds4-tp-grid {
+  stroke: #242c37;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+html:not(.dark) .ds4-tp-grid {
+  stroke: #cbd5e1;
+}
+
+.ds4-tp-cross1 {
+  stroke: rgba(20, 184, 166, 0.7);
+  stroke-width: 1.5;
+}
+
+.ds4-tp-dot1 {
+  fill: #14b8a6;
+  stroke: #071a17;
+  stroke-width: 1.5;
+}
+
+.ds4-tp-cross2 {
+  stroke: rgba(56, 189, 248, 0.7);
+  stroke-width: 1.5;
+}
+
+.ds4-tp-dot2 {
+  fill: #38bdf8;
+  stroke: #082f49;
+  stroke-width: 1.5;
+}
+
+.ds4-tp-num {
+  fill: #071a17;
+}
+
+.ds4-tilt-bar {
+  fill: #1b212a;
+  stroke: #14b8a6;
+  stroke-width: 2;
+}
+
+html:not(.dark) .ds4-tilt-bar {
+  fill: #edf1f5;
+  stroke: #006b5f;
+}
+
+.ds4-tilt-led {
+  fill: #14b8a6;
+}
+
+.ds4-tilt-stick {
+  fill: #334155;
+  stroke: #64748b;
+  stroke-width: 1.25;
+}
+
+.ds4-sensor-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ds4-sensor-row {
+  display: grid;
+  grid-template-columns: 58px 1fr 56px;
+  align-items: center;
+  gap: 8px;
+}
+
+.ds4-sensor-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+html:not(.dark) .ds4-sensor-label {
+  color: #475569;
+}
+
+.ds4-sensor-val {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #e2e8f0;
+}
+
+html:not(.dark) .ds4-sensor-val {
+  color: #0f172a;
+}
+
+.ds4-bipolar-track {
+  position: relative;
+  height: 8px;
+  border-radius: 9999px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  overflow: hidden;
+}
+
+html:not(.dark) .ds4-bipolar-track {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+}
+
+.ds4-bipolar-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #475569;
+  z-index: 1;
+}
+
+.ds4-bipolar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #14b8a6;
+}
+
+.ds4-bipolar-accel {
+  background: #38bdf8;
+}
+
+/* DS4 Guide Tab */
+.ds4-guide-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ds4-guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 6px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+}
+
+html:not(.dark) .ds4-guide-step {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-guide-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(20, 184, 166, 0.16);
+  color: #2dd4bf;
+  border: 1px solid rgba(20, 184, 166, 0.35);
+}
+
+html:not(.dark) .ds4-guide-step-num {
+  background: rgba(0, 107, 95, 0.1);
+  color: #006b5f;
+  border-color: rgba(0, 107, 95, 0.3);
+}
+
+.ds4-guide-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ds4-guide-shortcuts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ds4-guide-combo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #94a3b8;
+  margin-bottom: 2px;
+}
+
+html:not(.dark) .ds4-guide-combo {
+  color: #475569;
+}
+
+.ds4-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: #2dd4bf;
+  background: #11161d;
+  border: 1px solid #303a48;
+}
+
+html:not(.dark) .ds4-kbd {
+  color: #006b5f;
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+.ds4-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ds4-guide-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 6px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+}
+
+html:not(.dark) .ds4-guide-tile {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+@media (max-width: 780px) {
+  .ds4-guide-shortcuts,
+  .ds4-guide-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds4-cal-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: rgba(20, 184, 166, 0.08);
+  border: 1px solid rgba(20, 184, 166, 0.28);
+  color: #cbd5e1;
+}
+
+html:not(.dark) .ds4-cal-note {
+  background: rgba(0, 107, 95, 0.06);
+  border-color: rgba(0, 107, 95, 0.25);
+  color: #334155;
+}
+
+.ds4-cal-note-icon {
+  font-size: 18px;
+  color: #2dd4bf;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+html:not(.dark) .ds4-cal-note-icon {
+  color: #006b5f;
+}
+
+.ds4-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ds4-shortcut-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #94a3b8;
+  background: #1b212a;
+  border: 1px solid #242c37;
+}
+
+html:not(.dark) .ds4-shortcut-hint {
+  color: #475569;
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.grid.grid-cols-3 > div {
+  min-width: 0;
+}
+
+/* DS4 Calibration Preparation Layout (matches KeyLinker) */
+.ds4-cal-flow-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 820px) {
+  .ds4-cal-flow-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds4-cal-flow-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 6px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+}
+
+html:not(.dark) .ds4-cal-flow-card {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-cal-status-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 6px;
+  background: #141920;
+  border: 1px solid #242c37;
+}
+
+html:not(.dark) .ds4-cal-status-box {
+  background: #f6f8fa;
+  border-color: #d7dee6;
+}
+
+.ds4-cal-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ds4-cal-footer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #242c37;
+}
+
+html:not(.dark) .ds4-cal-footer-bar {
+  border-top-color: #d7dee6;
+}
+
+/* DS4 Live Remap Monitor & Simple Mode Presets */
+.ds4-live-io-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .ds4-live-io-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds4-live-io-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  min-width: 0;
+}
+
+html:not(.dark) .ds4-live-io-box {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .ds4-preset-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds4-preset-card {
+  text-align: left;
+  padding: 14px;
+  border-radius: 8px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  color: #e6ebf1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color 120ms ease-out;
+}
+
+html:not(.dark) .ds4-preset-card {
+  background: #edf1f5;
+  border-color: #d7dee6;
+  color: #151b23;
+}
+
+.ds4-preset-card:hover {
+  border-color: #14b8a6;
+}
+
+html:not(.dark) .ds4-preset-card:hover {
+  border-color: #006b5f;
+}
+
+.ds4-preset-card.active {
+  border: 2px solid #14b8a6;
+}
+
+html:not(.dark) .ds4-preset-card.active {
+  border-color: #006b5f;
+}
+
+.ds4-remap-changed {
+  border-color: #14b8a6 !important;
+  box-shadow: 0 0 0 1px rgba(20, 184, 166, 0.35);
+}
+
+html:not(.dark) .ds4-remap-changed {
+  border-color: #006b5f !important;
+  box-shadow: 0 0 0 1px rgba(0, 107, 95, 0.28);
+}
+
+/* DS4 Status Strip, Macro Slot Grid, & Dual Visualizer Panes */
+.ds4-status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 6px;
+  background: #131820;
+  border: 1px solid #242c37;
+}
+
+html:not(.dark) .ds4-status-strip {
+  background: #ffffff;
+  border-color: #d7dee6;
+}
+
+.ds4-macro-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 860px) {
+  .ds4-macro-slot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .ds4-macro-slot-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds4-macro-slot-card {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #1b212a;
+  border: 1px solid #242c37;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 120ms ease-out;
+}
+
+html:not(.dark) .ds4-macro-slot-card {
+  background: #edf1f5;
+  border-color: #d7dee6;
+}
+
+.ds4-macro-slot-card:hover {
+  border-color: #14b8a6;
+}
+
+html:not(.dark) .ds4-macro-slot-card:hover {
+  border-color: #006b5f;
+}
+
+.ds4-macro-slot-card.active {
+  border: 2px solid #14b8a6;
+}
+
+html:not(.dark) .ds4-macro-slot-card.active {
+  border-color: #006b5f;
+}
+
+.ds4-vis-pane {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
 }
