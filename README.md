@@ -84,9 +84,6 @@ Many budget and mid-range gamepads powered by **ZhiXu / KeyLinker** chips ship w
 #### Sticks & Triggers (Simple Presets)
 ![Sticks and Triggers Presets](./assets/sticks-triggers-presets.png)
 
-#### Buttons & Macros (KeyLinker)
-![Buttons and Macros](./assets/buttons-macros.png)
-
 </details>
 
 ## Key Features
