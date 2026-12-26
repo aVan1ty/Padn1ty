@@ -63,11 +63,8 @@ Many budget and mid-range gamepads powered by **ZhiXu / KeyLinker** chips ship w
 **DualShock 4 Controller Test & Virtual Xbox 360 Bridge** (0.0% circularity, battery status, live rumble buttons, and output visualizer):
 ![DualShock 4 Controller Test](./assets/ds4-monitor.png)
 
-### Controller Test (Dark Mode, KeyLinker)
-![Controller Test Dark Mode](./assets/controller-test-dark.png)
-
 <details>
-<summary><strong>More Screenshots (DS4 Touchpad, Gyroscope, Buttons &amp; Macros, Light Mode, Presets)</strong></summary>
+<summary><strong>More Flagship Features (Touchpad Mouse, Gyroscope, Buttons &amp; Macros, Presets)</strong></summary>
 
 #### DualShock 4 Touchpad Mouse Mode
 ![DualShock 4 Touchpad Mouse Mode](./assets/ds4-touchpad.png)
@@ -77,9 +74,6 @@ Many budget and mid-range gamepads powered by **ZhiXu / KeyLinker** chips ship w
 
 #### DualShock 4 Buttons & Macros (Auto-Swap & Live Output Monitor)
 ![DualShock 4 Buttons and Macros](./assets/ds4-buttons-macros.png)
-
-#### Controller Test (Light Mode)
-![Controller Test Light Mode](./assets/controller-test-light.png)
 
 #### Sticks & Triggers (Simple Presets)
 ![Sticks and Triggers Presets](./assets/sticks-triggers-presets.png)
