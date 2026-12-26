@@ -55,11 +55,28 @@ Many budget and mid-range gamepads powered by **ZhiXu / KeyLinker** chips ship w
 **After Padn1ty Auto-Calibration** (Both Sticks: 0.0% error, 100% reach on all axes):
 ![After Calibration](./assets/after-calibration.png)
 
-### Controller Test (Dark Mode)
+### DualShock 4 & v1.1.0 Highlights
+
+**Startup Controller Selector** (real-time auto-detection for both ZhiXu / KeyLinker and Sony DualShock 4):
+![Startup Controller Selector](./assets/startup-selector.png)
+
+**DualShock 4 Controller Test & Virtual Xbox 360 Bridge** (0.0% circularity, battery status, live rumble buttons, and output visualizer):
+![DualShock 4 Controller Test](./assets/ds4-monitor.png)
+
+### Controller Test (Dark Mode, KeyLinker)
 ![Controller Test Dark Mode](./assets/controller-test-dark.png)
 
 <details>
-<summary><strong>More Screenshots (Light Mode, Presets, Buttons &amp; Macros)</strong></summary>
+<summary><strong>More Screenshots (DS4 Touchpad, Gyroscope, Buttons &amp; Macros, Light Mode, Presets)</strong></summary>
+
+#### DualShock 4 Touchpad Mouse Mode
+![DualShock 4 Touchpad Mouse Mode](./assets/ds4-touchpad.png)
+
+#### DualShock 4 Gyroscope & Drift Calibration
+![DualShock 4 Gyroscope](./assets/ds4-gyro.png)
+
+#### DualShock 4 Buttons & Macros (Auto-Swap & Live Output Monitor)
+![DualShock 4 Buttons and Macros](./assets/ds4-buttons-macros.png)
 
 #### Controller Test (Light Mode)
 ![Controller Test Light Mode](./assets/controller-test-light.png)
@@ -67,7 +84,7 @@ Many budget and mid-range gamepads powered by **ZhiXu / KeyLinker** chips ship w
 #### Sticks & Triggers (Simple Presets)
 ![Sticks and Triggers Presets](./assets/sticks-triggers-presets.png)
 
-#### Buttons & Macros
+#### Buttons & Macros (KeyLinker)
 ![Buttons and Macros](./assets/buttons-macros.png)
 
 </details>

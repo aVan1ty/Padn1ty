@@ -11,5 +11,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install -r requirements.txt pytest==9.2.0
+      # Omit vgamepad on headless Windows CI: its sdist invokes interactive msiexec for ViGEmBus.
+      - run: pip install bleak==3.1.0 pywebview==6.2.1 hidapi==0.16.0 pytest==9.2.0
       - run: python -m pytest -q
